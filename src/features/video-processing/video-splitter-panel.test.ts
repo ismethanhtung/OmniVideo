@@ -78,4 +78,18 @@ describe("Video Splitter panel", () => {
         expect(source).toContain("Render Short + Download MP4");
         expect(source).toContain("[60, 120, 180].map");
     });
+
+    it("provides drag-and-drop video + persistent music library mixer on Video Tools", () => {
+        expect(source).toContain("Ghép Nhạc Vào Video");
+        expect(source).toContain("1. Kéo thả Video vào đây");
+        expect(source).toContain("2. Kéo thả Nhạc mới (Tự lưu vào Kho)");
+        expect(source).toContain("Kho Nhạc Đã Lưu");
+        expect(source).toContain('"/api/video-processing/background-music"');
+        expect(source).toContain('fetch("/api/video-processing/mix-music"');
+        expect(source).toContain("Ghép Nhạc + Download MP4");
+        expect(source).toContain("Âm lượng Giọng đọc / Video gốc:");
+        expect(source).toContain("Âm lượng Nhạc nền:");
+        expect(source).toContain("Tự động lặp nhạc cho đến hết thời lượng video");
+        expect(source).toContain("Xem Trước Đồng Bộ");
+    });
 });

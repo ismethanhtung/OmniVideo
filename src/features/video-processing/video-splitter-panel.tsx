@@ -1,7 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Briefcase, Merge, Scissors, Download, GripVertical, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+    Briefcase,
+    Merge,
+    Music,
+    Pause,
+    Play,
+    RefreshCw,
+    Scissors,
+    Download,
+    GripVertical,
+    Trash2,
+    Upload,
+    Volume2,
+    VolumeX,
+    X,
+} from "lucide-react";
 
 import type { LeftbarNavItem } from "@/components/layout/types";
 import { StatusText } from "@/components/ui/status-text";
@@ -37,6 +52,21 @@ type MergeVideoMetadata =
           durationSeconds: number;
       }
     | { status: "error" };
+
+type SavedMusicTrack = {
+    source: string;
+    label: string;
+    fileName?: string;
+    sizeBytes?: number;
+};
+
+const MUSIC_VOLUME_PRESETS = [0.1, 0.18, 0.25, 0.4, 0.7, 1.0] as const;
+
+function formatBytesShort(bytes?: number) {
+    if (!bytes || bytes <= 0) return "";
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 const SPLIT_MODE_OPTIONS: Array<{ value: SplitMode; label: string }> = [
     { value: "interval", label: "Block" },
@@ -76,6 +106,378 @@ export function VideoSplitterPanel({ section }: VideoSplitterPanelProps) {
         message:
             "Use Split for chunking and Merge for combining parts. Merge uses stream-copy to keep CPU/RAM low.",
     });
+
+    // --- Video + Persistent Music Mixer state ---
+    const [mixVideoFile, setMixVideoFile] = useState<File | null>(null);
+    const [mixVideoUrl, setMixVideoUrl] = useState<string>("");
+    const [mixVideoDuration, setMixVideoDuration] = useState<number>(0);
+    const [isDraggingMixVideo, setIsDraggingMixVideo] = useState(false);
+    const [isDraggingMixMusic, setIsDraggingMixMusic] = useState(false);
+
+    const [savedMusicList, setSavedMusicList] = useState<SavedMusicTrack[]>([]);
+    const [selectedMusicSource, setSelectedMusicSource] = useState<string>("");
+    const [pendingMusicFile, setPendingMusicFile] = useState<File | null>(null);
+    const [pendingMusicUrl, setPendingMusicUrl] = useState<string>("");
+    const [isUploadingMusic, setIsUploadingMusic] = useState(false);
+    const [musicStatusNote, setMusicStatusNote] = useState<string>("");
+    const [previewingTrackSource, setPreviewingTrackSource] = useState<
+        string | null
+    >(null);
+
+    const [mixVideoVolume, setMixVideoVolume] = useState<number>(1.0);
+    const [muteOriginalAudio, setMuteOriginalAudio] = useState<boolean>(false);
+    const [mixMusicVolume, setMixMusicVolume] = useState<number>(0.18);
+    const [loopMusic, setLoopMusic] = useState<boolean>(true);
+    const [musicTrimStartSeconds, setMusicTrimStartSeconds] =
+        useState<number>(0);
+    const [musicDelaySeconds, setMusicDelaySeconds] = useState<number>(0);
+    const [fadeInSeconds, setFadeInSeconds] = useState<number>(1.5);
+    const [fadeOutSeconds, setFadeOutSeconds] = useState<number>(2.5);
+
+    const mixVideoRef = useRef<HTMLVideoElement | null>(null);
+    const mixSyncAudioRef = useRef<HTMLAudioElement | null>(null);
+    const trackSampleAudioRef = useRef<HTMLAudioElement | null>(null);
+
+    const loadSavedMusicList = async (preferredSource?: string) => {
+        try {
+            const response = await fetch(
+                "/api/video-processing/background-music",
+            );
+            const payload = (await response.json()) as {
+                ok: boolean;
+                data?: SavedMusicTrack[];
+            };
+            if (response.ok && payload.ok && Array.isArray(payload.data)) {
+                setSavedMusicList(payload.data);
+                setSelectedMusicSource((prev) => {
+                    if (preferredSource) return preferredSource;
+                    if (
+                        prev &&
+                        payload.data?.some((item) => item.source === prev)
+                    ) {
+                        return prev;
+                    }
+                    return payload.data?.[0]?.source ?? "";
+                });
+            }
+        } catch {
+            // Keep existing list on transient error
+        }
+    };
+
+    useEffect(() => {
+        void loadSavedMusicList();
+    }, []);
+
+    useEffect(() => {
+        if (!mixVideoFile) {
+            setMixVideoUrl("");
+            setMixVideoDuration(0);
+            return;
+        }
+        const objectUrl = URL.createObjectURL(mixVideoFile);
+        setMixVideoUrl(objectUrl);
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+    }, [mixVideoFile]);
+
+    useEffect(() => {
+        if (!pendingMusicFile) {
+            setPendingMusicUrl("");
+            return;
+        }
+        const objectUrl = URL.createObjectURL(pendingMusicFile);
+        setPendingMusicUrl(objectUrl);
+        return () => {
+            URL.revokeObjectURL(objectUrl);
+        };
+    }, [pendingMusicFile]);
+
+    const activePreviewMusicUrl = pendingMusicUrl || selectedMusicSource;
+
+    // Keep live preview volumes in sync immediately as sliders move
+    useEffect(() => {
+        if (mixVideoRef.current) {
+            mixVideoRef.current.muted = muteOriginalAudio;
+            mixVideoRef.current.volume = Math.min(
+                1,
+                Math.max(0, mixVideoVolume),
+            );
+        }
+        if (mixSyncAudioRef.current) {
+            mixSyncAudioRef.current.volume = Math.min(
+                1,
+                Math.max(0, mixMusicVolume),
+            );
+            mixSyncAudioRef.current.loop = loopMusic;
+        }
+    }, [mixVideoVolume, muteOriginalAudio, mixMusicVolume, loopMusic]);
+
+    const syncPreviewAudioToVideo = (forcePlay = false) => {
+        const videoEl = mixVideoRef.current;
+        const audioEl = mixSyncAudioRef.current;
+        if (!videoEl || !audioEl || !activePreviewMusicUrl) return;
+
+        const vTime = videoEl.currentTime || 0;
+        if (vTime < musicDelaySeconds) {
+            audioEl.pause();
+            return;
+        }
+        const relTime = vTime - musicDelaySeconds + musicTrimStartSeconds;
+        const audioDur =
+            Number.isFinite(audioEl.duration) && audioEl.duration > 0
+                ? audioEl.duration
+                : 0;
+        if (audioDur > 0) {
+            if (!loopMusic && relTime >= audioDur) {
+                audioEl.pause();
+                return;
+            }
+            const targetTime = loopMusic ? relTime % audioDur : relTime;
+            if (Math.abs(audioEl.currentTime - targetTime) > 0.35) {
+                audioEl.currentTime = targetTime;
+            }
+        }
+        if ((forcePlay || !videoEl.paused) && audioEl.paused) {
+            void audioEl.play().catch(() => undefined);
+        }
+    };
+
+    const handleUploadMusicFilesToLibrary = async (
+        files: FileList | File[] | null,
+    ) => {
+        const list = files ? Array.from(files) : [];
+        if (list.length === 0) return;
+
+        setPendingMusicFile(list[0] ?? null);
+        setIsUploadingMusic(true);
+        setMusicStatusNote("Đang lưu nhạc vào kho public/musics/...");
+
+        try {
+            const formData = new FormData();
+            for (const f of list) {
+                formData.append("musicFiles", f);
+            }
+            const response = await fetch(
+                "/api/video-processing/background-music",
+                {
+                    method: "POST",
+                    body: formData,
+                },
+            );
+            const payload = (await response.json()) as {
+                ok: boolean;
+                data?: {
+                    uploaded?: SavedMusicTrack[];
+                    items?: SavedMusicTrack[];
+                };
+                error?: string;
+            };
+            if (!response.ok || !payload.ok || !payload.data) {
+                throw new Error(
+                    payload.error || "Không thể lưu nhạc vào thư viện.",
+                );
+            }
+
+            const items = payload.data.items ?? [];
+            const newest = payload.data.uploaded?.[0];
+            setSavedMusicList(items);
+            if (newest?.source) {
+                setSelectedMusicSource(newest.source);
+                setPendingMusicFile(null);
+            }
+            setMusicStatusNote(
+                newest
+                    ? `Đã lưu "${newest.fileName ?? newest.label}" vào public/musics/ (lần sau có thể chọn ngay trong danh sách).`
+                    : "Đã cập nhật danh sách nhạc.",
+            );
+        } catch (error) {
+            // Keep pendingMusicFile so the user can still mix even if saving to disk was blocked
+            setMusicStatusNote(
+                error instanceof Error
+                    ? error.message
+                    : "Lưu nhạc vào thư viện thất bại (vẫn có thể ghép trực tiếp).",
+            );
+        } finally {
+            setIsUploadingMusic(false);
+        }
+    };
+
+    const handleDeleteSavedMusic = async (source: string) => {
+        try {
+            if (previewingTrackSource === source) {
+                trackSampleAudioRef.current?.pause();
+                setPreviewingTrackSource(null);
+            }
+            const response = await fetch(
+                "/api/video-processing/background-music",
+                {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ source }),
+                },
+            );
+            const payload = (await response.json()) as {
+                ok: boolean;
+                data?: { items?: SavedMusicTrack[] };
+                error?: string;
+            };
+            if (!response.ok || !payload.ok) {
+                throw new Error(payload.error || "Xóa nhạc thất bại.");
+            }
+            const items = payload.data?.items ?? [];
+            setSavedMusicList(items);
+            if (selectedMusicSource === source) {
+                setSelectedMusicSource(items[0]?.source ?? "");
+            }
+            setMusicStatusNote(`Đã xóa ${source} khỏi danh sách.`);
+        } catch (error) {
+            setMusicStatusNote(
+                error instanceof Error ? error.message : "Xóa nhạc thất bại.",
+            );
+        }
+    };
+
+    const toggleSampleTrackPreview = (source: string) => {
+        const audio = trackSampleAudioRef.current;
+        if (!audio) return;
+        if (previewingTrackSource === source && !audio.paused) {
+            audio.pause();
+            setPreviewingTrackSource(null);
+            return;
+        }
+        mixVideoRef.current?.pause();
+        mixSyncAudioRef.current?.pause();
+        audio.src = source;
+        audio.volume = Math.min(1, Math.max(0.1, mixMusicVolume));
+        audio.currentTime = Math.max(0, musicTrimStartSeconds);
+        setPreviewingTrackSource(source);
+        void audio.play().catch(() => setPreviewingTrackSource(null));
+    };
+
+    const runMixMusic = async () => {
+        if (!mixVideoFile) {
+            setState({
+                status: "failed",
+                message: "Vui lòng kéo thả hoặc chọn video cần ghép nhạc.",
+                errorCode: "VAL_VIDEO_FILE_REQUIRED",
+            });
+            return;
+        }
+        if (!pendingMusicFile && !selectedMusicSource) {
+            setState({
+                status: "failed",
+                message:
+                    "Vui lòng kéo thả file nhạc hoặc chọn 1 bài nhạc trong danh sách đã lưu.",
+                errorCode: "VAL_MUSIC_REQUIRED",
+            });
+            return;
+        }
+
+        mixVideoRef.current?.pause();
+        mixSyncAudioRef.current?.pause();
+        trackSampleAudioRef.current?.pause();
+        setPreviewingTrackSource(null);
+
+        setState({
+            status: "running",
+            message:
+                "Đang ghép nhạc vào video bằng FFmpeg stream-copy (giữ nguyên 100% chất lượng hình ảnh)...",
+        });
+        const taskId = startProgressTask({
+            title: "Ghép nhạc vào video",
+            description: "Uploading video & mixing audio tracks...",
+            scope: "system",
+            progress: 25,
+        });
+
+        try {
+            const formData = new FormData();
+            formData.set("videoFile", mixVideoFile);
+            if (pendingMusicFile) {
+                formData.set("musicFile", pendingMusicFile);
+                formData.set("saveMusicToLibrary", "true");
+            } else {
+                formData.set("musicSource", selectedMusicSource);
+            }
+            formData.set("videoVolume", String(mixVideoVolume));
+            formData.set("musicVolume", String(mixMusicVolume));
+            formData.set("muteOriginalAudio", String(muteOriginalAudio));
+            formData.set("loopMusic", String(loopMusic));
+            formData.set(
+                "musicTrimStartSeconds",
+                String(musicTrimStartSeconds),
+            );
+            formData.set("musicDelaySeconds", String(musicDelaySeconds));
+            formData.set("fadeInSeconds", String(fadeInSeconds));
+            formData.set("fadeOutSeconds", String(fadeOutSeconds));
+
+            updateProgressTask(taskId, {
+                description: "Mixing voice + background music (48kHz AAC)...",
+                progress: 70,
+            });
+
+            const response = await fetch("/api/video-processing/mix-music", {
+                method: "POST",
+                body: formData,
+            });
+            const payload = (await response.json()) as {
+                ok: boolean;
+                data?: {
+                    fileName: string;
+                    downloadUrl: string;
+                    savedMusic?: SavedMusicTrack | null;
+                };
+                error?: string;
+                errorCode?: string;
+            };
+
+            if (!response.ok || !payload.ok || !payload.data) {
+                throw new Error(payload.error || "Ghép nhạc vào video thất bại.");
+            }
+
+            if (payload.data.savedMusic?.source) {
+                await loadSavedMusicList(payload.data.savedMusic.source);
+                setPendingMusicFile(null);
+            }
+
+            const link = document.createElement("a");
+            link.href = payload.data.downloadUrl;
+            link.setAttribute("download", payload.data.fileName);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setState({
+                status: "success",
+                message:
+                    "Ghép nhạc hoàn tất! Đã tải video MP4 (giữ nguyên độ nét gốc + âm thanh 48kHz).",
+                downloadUrl: payload.data.downloadUrl,
+                archiveName: payload.data.fileName,
+                outputCount: 1,
+            });
+            finishProgressTask({
+                id: taskId,
+                status: "success",
+                description: "Video with music ready.",
+            });
+        } catch (error) {
+            setState({
+                status: "failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Ghép nhạc vào video thất bại.",
+            });
+            finishProgressTask({
+                id: taskId,
+                status: "failed",
+                description: "Video music mix failed.",
+                error: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    };
 
     const appendMergeFile = (file: File | null) => {
         if (!file) return;
@@ -379,6 +781,531 @@ export function VideoSplitterPanel({ section }: VideoSplitterPanelProps) {
 
     return (
         <section className="space-y-4 border border-main bg-main p-4 md:p-5">
+            <article className="space-y-4 border border-main bg-secondary/20 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-main pb-3">
+                    <div className="flex items-center gap-2">
+                        <Music className="h-4 w-4 text-accent" />
+                        <div>
+                            <p className="text-[13px] font-semibold text-main">
+                                Ghép Nhạc Vào Video (Kéo Thả Video & Kho Nhạc Đã Lưu)
+                            </p>
+                            <p className="text-[11px] text-muted">
+                                Kéo thả video + kéo thả nhạc (tự động lưu vào{" "}
+                                <code className="text-main">public/musics/</code>{" "}
+                                để lần sau chọn ngay không cần upload lại). Giữ nguyên 100% độ nét gốc của video (FFmpeg stream-copy).
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => void loadSavedMusicList()}
+                        className="inline-flex items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[10px] font-semibold text-main hover:bg-secondary"
+                    >
+                        <RefreshCw className="h-3 w-3" /> Làm mới kho nhạc
+                    </button>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+                    <div className="space-y-3">
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <label
+                                onDragOver={(event) => {
+                                    event.preventDefault();
+                                    setIsDraggingMixVideo(true);
+                                }}
+                                onDragLeave={() => setIsDraggingMixVideo(false)}
+                                onDrop={(event) => {
+                                    event.preventDefault();
+                                    setIsDraggingMixVideo(false);
+                                    const dropped =
+                                        event.dataTransfer.files?.[0] ?? null;
+                                    if (dropped) setMixVideoFile(dropped);
+                                }}
+                                className={`flex cursor-pointer flex-col justify-between border-2 border-dashed p-3 transition-colors ${
+                                    isDraggingMixVideo
+                                        ? "border-accent bg-accent/10"
+                                        : mixVideoFile
+                                          ? "border-emerald-500/60 bg-emerald-500/5"
+                                          : "border-main bg-main hover:bg-secondary/40"
+                                }`}
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <span className="text-[11px] font-semibold text-main">
+                                        1. Kéo thả Video vào đây
+                                    </span>
+                                    <Upload className="h-3.5 w-3.5 shrink-0 text-muted" />
+                                </div>
+                                <p className="mt-1.5 truncate text-[11px] text-muted">
+                                    {mixVideoFile
+                                        ? `${mixVideoFile.name} (${formatBytesShort(mixVideoFile.size)}${mixVideoDuration > 0 ? ` · ${Math.round(mixVideoDuration)}s` : ""})`
+                                        : "Hoặc bấm để chọn file .mp4, .mov, .webm..."}
+                                </p>
+                                <input
+                                    type="file"
+                                    accept="video/*"
+                                    onChange={(event) => {
+                                        setMixVideoFile(
+                                            event.currentTarget.files?.[0] ??
+                                                null,
+                                        );
+                                    }}
+                                    className="sr-only"
+                                />
+                            </label>
+
+                            <label
+                                onDragOver={(event) => {
+                                    event.preventDefault();
+                                    setIsDraggingMixMusic(true);
+                                }}
+                                onDragLeave={() => setIsDraggingMixMusic(false)}
+                                onDrop={(event) => {
+                                    event.preventDefault();
+                                    setIsDraggingMixMusic(false);
+                                    void handleUploadMusicFilesToLibrary(
+                                        event.dataTransfer.files,
+                                    );
+                                }}
+                                className={`flex cursor-pointer flex-col justify-between border-2 border-dashed p-3 transition-colors ${
+                                    isDraggingMixMusic
+                                        ? "border-accent bg-accent/10"
+                                        : pendingMusicFile || selectedMusicSource
+                                          ? "border-sky-500/60 bg-sky-500/5"
+                                          : "border-main bg-main hover:bg-secondary/40"
+                                }`}
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <span className="text-[11px] font-semibold text-main">
+                                        2. Kéo thả Nhạc mới (Tự lưu vào Kho)
+                                    </span>
+                                    <Music className="h-3.5 w-3.5 shrink-0 text-muted" />
+                                </div>
+                                <p className="mt-1.5 truncate text-[11px] text-muted">
+                                    {isUploadingMusic
+                                        ? "Đang lưu vào public/musics/..."
+                                        : pendingMusicFile
+                                          ? `Đang dùng: ${pendingMusicFile.name}`
+                                          : "Kéo thả .mp3, .wav, .m4a, .flac... để lưu & chọn"}
+                                </p>
+                                <input
+                                    type="file"
+                                    accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/*"
+                                    multiple
+                                    onChange={(event) => {
+                                        void handleUploadMusicFilesToLibrary(
+                                            event.currentTarget.files,
+                                        );
+                                        event.currentTarget.value = "";
+                                    }}
+                                    className="sr-only"
+                                />
+                            </label>
+                        </div>
+
+                        {musicStatusNote ? (
+                            <p className="border border-main bg-main px-2.5 py-1.5 text-[10px] text-muted">
+                                {musicStatusNote}
+                            </p>
+                        ) : null}
+
+                        <div className="space-y-1.5 border border-main bg-main p-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-main">
+                                    Kho Nhạc Đã Lưu ({savedMusicList.length} bài trong public/musics/)
+                                </span>
+                                <span className="text-[10px] text-muted">
+                                    Bấm tên bài để chọn · ▶ để nghe thử
+                                </span>
+                            </div>
+
+                            {savedMusicList.length === 0 ? (
+                                <p className="py-2 text-[11px] text-muted">
+                                    Chưa có bài nhạc nào. Hãy kéo thả nhạc vào ô phía trên!
+                                </p>
+                            ) : (
+                                <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+                                    {savedMusicList.map((item) => {
+                                        const isSelected =
+                                            !pendingMusicFile &&
+                                            selectedMusicSource === item.source;
+                                        const isPlayingSample =
+                                            previewingTrackSource ===
+                                            item.source;
+                                        return (
+                                            <div
+                                                key={item.source}
+                                                onClick={() => {
+                                                    setPendingMusicFile(null);
+                                                    setSelectedMusicSource(
+                                                        item.source,
+                                                    );
+                                                }}
+                                                className={`flex cursor-pointer items-center gap-2 border px-2.5 py-1.5 text-[11px] ${
+                                                    isSelected
+                                                        ? "border-accent bg-accent/10 font-semibold text-accent"
+                                                        : "border-transparent bg-secondary/25 text-main hover:bg-secondary/45"
+                                                }`}
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name="savedMusicTrack"
+                                                    checked={isSelected}
+                                                    onChange={() => {
+                                                        setPendingMusicFile(
+                                                            null,
+                                                        );
+                                                        setSelectedMusicSource(
+                                                            item.source,
+                                                        );
+                                                    }}
+                                                    className="shrink-0"
+                                                />
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {item.fileName ||
+                                                        item.label}
+                                                </span>
+                                                {item.sizeBytes ? (
+                                                    <span className="shrink-0 text-[9px] text-muted">
+                                                        {formatBytesShort(
+                                                            item.sizeBytes,
+                                                        )}
+                                                    </span>
+                                                ) : null}
+                                                <button
+                                                    type="button"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        toggleSampleTrackPreview(
+                                                            item.source,
+                                                        );
+                                                    }}
+                                                    className="inline-flex shrink-0 items-center gap-1 border border-main bg-main px-1.5 py-0.5 text-[10px] text-main hover:bg-secondary"
+                                                    title="Nghe thử nhạc"
+                                                >
+                                                    {isPlayingSample ? (
+                                                        <Pause className="h-3 w-3" />
+                                                    ) : (
+                                                        <Play className="h-3 w-3" />
+                                                    )}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        void handleDeleteSavedMusic(
+                                                            item.source,
+                                                        );
+                                                    }}
+                                                    className="shrink-0 p-0.5 text-muted hover:text-rose-600"
+                                                    title={`Xóa ${item.fileName || item.label}`}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                            <audio
+                                ref={trackSampleAudioRef}
+                                onEnded={() => setPreviewingTrackSource(null)}
+                                className="hidden"
+                            />
+                        </div>
+
+                        <div className="space-y-3 border border-main bg-main p-3">
+                            <div className="space-y-1">
+                                <div className="flex items-center justify-between text-[11px]">
+                                    <span className="inline-flex items-center gap-1.5 font-semibold text-main">
+                                        {muteOriginalAudio ? (
+                                            <VolumeX className="h-3.5 w-3.5 text-rose-500" />
+                                        ) : (
+                                            <Volume2 className="h-3.5 w-3.5 text-main" />
+                                        )}
+                                        Âm lượng Giọng đọc / Video gốc:{" "}
+                                        {muteOriginalAudio
+                                            ? "Tắt (0%)"
+                                            : `${Math.round(mixVideoVolume * 100)}%`}
+                                    </span>
+                                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] text-muted">
+                                        <input
+                                            type="checkbox"
+                                            checked={muteOriginalAudio}
+                                            onChange={(event) =>
+                                                setMuteOriginalAudio(
+                                                    event.currentTarget.checked,
+                                                )
+                                            }
+                                        />
+                                        Tắt tiếng gốc
+                                    </label>
+                                </div>
+                                <input
+                                    type="range"
+                                    min={0}
+                                    max={2}
+                                    step={0.05}
+                                    disabled={muteOriginalAudio}
+                                    value={mixVideoVolume}
+                                    onChange={(event) =>
+                                        setMixVideoVolume(
+                                            Number(event.currentTarget.value),
+                                        )
+                                    }
+                                    className="w-full accent-sky-600 disabled:opacity-40"
+                                />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                    <span className="font-semibold text-main">
+                                        Âm lượng Nhạc nền:{" "}
+                                        {Math.round(mixMusicVolume * 100)}%
+                                    </span>
+                                    <div className="flex flex-wrap gap-1">
+                                        {MUSIC_VOLUME_PRESETS.map((preset) => (
+                                            <button
+                                                key={preset}
+                                                type="button"
+                                                onClick={() =>
+                                                    setMixMusicVolume(preset)
+                                                }
+                                                className={`border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                                    Math.abs(
+                                                        mixMusicVolume - preset,
+                                                    ) < 0.01
+                                                        ? "border-accent bg-accent/15 text-accent"
+                                                        : "border-main bg-secondary/20 text-main hover:bg-secondary"
+                                                }`}
+                                            >
+                                                {Math.round(preset * 100)}%
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <input
+                                    type="range"
+                                    min={0}
+                                    max={1.5}
+                                    step={0.01}
+                                    value={mixMusicVolume}
+                                    onChange={(event) =>
+                                        setMixMusicVolume(
+                                            Number(event.currentTarget.value),
+                                        )
+                                    }
+                                    className="w-full accent-sky-600"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                <label className="block">
+                                    <span className="mb-1 block text-[10px] font-semibold text-muted">
+                                        Bỏ đầu nhạc (s)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step={0.5}
+                                        value={musicTrimStartSeconds}
+                                        onChange={(event) =>
+                                            setMusicTrimStartSeconds(
+                                                Math.max(
+                                                    0,
+                                                    Number(
+                                                        event.currentTarget
+                                                            .value,
+                                                    ) || 0,
+                                                ),
+                                            )
+                                        }
+                                        className="w-full border border-main bg-main px-2 py-1 text-[11px] text-main"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="mb-1 block text-[10px] font-semibold text-muted">
+                                        Vào nhạc từ (s)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step={0.5}
+                                        value={musicDelaySeconds}
+                                        onChange={(event) =>
+                                            setMusicDelaySeconds(
+                                                Math.max(
+                                                    0,
+                                                    Number(
+                                                        event.currentTarget
+                                                            .value,
+                                                    ) || 0,
+                                                ),
+                                            )
+                                        }
+                                        className="w-full border border-main bg-main px-2 py-1 text-[11px] text-main"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="mb-1 block text-[10px] font-semibold text-muted">
+                                        Fade in (s)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={15}
+                                        step={0.5}
+                                        value={fadeInSeconds}
+                                        onChange={(event) =>
+                                            setFadeInSeconds(
+                                                Math.max(
+                                                    0,
+                                                    Number(
+                                                        event.currentTarget
+                                                            .value,
+                                                    ) || 0,
+                                                ),
+                                            )
+                                        }
+                                        className="w-full border border-main bg-main px-2 py-1 text-[11px] text-main"
+                                    />
+                                </label>
+                                <label className="block">
+                                    <span className="mb-1 block text-[10px] font-semibold text-muted">
+                                        Fade out (s)
+                                    </span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={15}
+                                        step={0.5}
+                                        value={fadeOutSeconds}
+                                        onChange={(event) =>
+                                            setFadeOutSeconds(
+                                                Math.max(
+                                                    0,
+                                                    Number(
+                                                        event.currentTarget
+                                                            .value,
+                                                    ) || 0,
+                                                ),
+                                            )
+                                        }
+                                        className="w-full border border-main bg-main px-2 py-1 text-[11px] text-main"
+                                    />
+                                </label>
+                            </div>
+
+                            <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] text-main">
+                                <input
+                                    type="checkbox"
+                                    checked={loopMusic}
+                                    onChange={(event) =>
+                                        setLoopMusic(
+                                            event.currentTarget.checked,
+                                        )
+                                    }
+                                />
+                                Tự động lặp nhạc cho đến hết thời lượng video
+                            </label>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => void runMixMusic()}
+                            disabled={state.status === "running"}
+                            className="inline-flex w-full items-center justify-center gap-2 border border-accent bg-accent px-3 py-2.5 text-[12px] font-semibold text-on-accent hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <Music className="h-4 w-4" />
+                            Ghép Nhạc + Download MP4
+                        </button>
+                    </div>
+
+                    <div className="space-y-3">
+                        <div className="border border-main bg-main p-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-[12px] font-semibold text-main">
+                                    Xem Trước Đồng Bộ (Nghe Thử Tỷ Lệ Voice & Nhạc)
+                                </p>
+                                {activePreviewMusicUrl ? (
+                                    <span className="truncate text-[10px] text-accent">
+                                        Nhạc:{" "}
+                                        {pendingMusicFile?.name ||
+                                            selectedMusicSource.replace(
+                                                /^\/musics\//u,
+                                                "",
+                                            )}
+                                    </span>
+                                ) : null}
+                            </div>
+
+                            {!mixVideoUrl ? (
+                                <div className="mt-2 flex aspect-video items-center justify-center border border-dashed border-main bg-secondary/20 p-4 text-center text-[11px] text-muted">
+                                    Kéo thả video vào ô bên trái để nghe thử trực tiếp giọng đọc + nhạc nền trước khi xuất MP4.
+                                </div>
+                            ) : (
+                                <div className="mt-2 space-y-2">
+                                    <video
+                                        ref={mixVideoRef}
+                                        src={mixVideoUrl}
+                                        controls
+                                        className="aspect-video w-full bg-black"
+                                        onLoadedMetadata={(event) => {
+                                            const el = event.currentTarget;
+                                            if (
+                                                Number.isFinite(el.duration) &&
+                                                el.duration > 0
+                                            ) {
+                                                setMixVideoDuration(
+                                                    el.duration,
+                                                );
+                                            }
+                                            el.muted = muteOriginalAudio;
+                                            el.volume = Math.min(
+                                                1,
+                                                Math.max(0, mixVideoVolume),
+                                            );
+                                        }}
+                                        onPlay={() => {
+                                            trackSampleAudioRef.current?.pause();
+                                            setPreviewingTrackSource(null);
+                                            syncPreviewAudioToVideo(true);
+                                        }}
+                                        onPause={() => {
+                                            mixSyncAudioRef.current?.pause();
+                                        }}
+                                        onSeeked={() => {
+                                            syncPreviewAudioToVideo(false);
+                                        }}
+                                        onTimeUpdate={() => {
+                                            syncPreviewAudioToVideo(false);
+                                        }}
+                                        onEnded={() => {
+                                            mixSyncAudioRef.current?.pause();
+                                        }}
+                                    />
+                                    {activePreviewMusicUrl ? (
+                                        <audio
+                                            ref={mixSyncAudioRef}
+                                            src={activePreviewMusicUrl}
+                                            preload="auto"
+                                            loop={loopMusic}
+                                            className="hidden"
+                                        />
+                                    ) : null}
+                                    <p className="text-[10px] leading-4 text-muted">
+                                        Bấm Play trên video để nghe đồng bộ Voice + Nhạc theo đúng âm lượng đã chỉnh. Khi ưng ý, bấm{" "}
+                                        <strong className="text-main">
+                                            Ghép Nhạc + Download MP4
+                                        </strong>{" "}
+                                        (xuất cực nhanh trong vài giây).
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </article>
+
             <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
                 <div className="space-y-4">
                     <article className="space-y-3 border border-main bg-secondary/20 p-4">

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     AudioWaveform,
@@ -30,6 +31,8 @@ import type {
     AudioTranscriptionStep,
     ChineseTranscriptionResult,
 } from "@/lib/multilingual-audio/types";
+import { VoiceBenchmarkSandbox } from "@/features/audio/voice-benchmark-sandbox";
+import { MetaMuseSandbox } from "@/features/audio/meta-muse-sandbox";
 
 const REPO_PIPER_BINARY = "piper";
 const REPO_PIPER_MODEL = "";
@@ -975,6 +978,9 @@ export function PiperTtsSandboxPanel({ section }: PiperTtsSandboxPanelProps) {
     return (
         <section className="border border-main bg-main">
             <div className="space-y-5 p-5">
+                <VoiceBenchmarkSandbox />
+                <MetaMuseSandbox />
+
                 <section className="space-y-3">
                     <h2 className="text-[13px] font-semibold text-main">
                         Replicate Model Lab
@@ -2196,13 +2202,13 @@ export function PiperTtsSandboxPanel({ section }: PiperTtsSandboxPanelProps) {
                                 Vietnamese Zero-Shot Voice Cloning, 48kHz CPU Text-to-Speech, đồng bộ nhạc nền, video sync, CapCut VIP captions & xuất video hoàn chỉnh đã được tách sang trang riêng chuyên biệt.
                             </p>
                         </div>
-                        <a
+                        <Link
                             href="/zerotts-voice-lab"
                             className="inline-flex items-center gap-1.5 border border-accent bg-accent px-3 py-1.5 text-[11px] font-semibold text-white shadow hover:opacity-90 transition-opacity"
                         >
                             <Sparkles className="h-3.5 w-3.5" />
                             Mở ZeroTTS Voice Lab
-                        </a>
+                        </Link>
                     </div>
                 </section>
 

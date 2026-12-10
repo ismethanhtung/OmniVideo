@@ -14,6 +14,7 @@ import {
     DEFAULT_PIPER_TTS_SETTINGS,
     type VoiceGenerationSegment,
 } from "@/lib/multilingual-audio/types";
+import { getAiImageRenderRouteTestHooks } from "./test-hooks";
 
 export const runtime = "nodejs";
 
@@ -29,17 +30,6 @@ type TimedScene = StoryboardSceneInput & {
     end: number;
     duration: number;
 };
-
-type RenderRouteTestHooks = {
-    runFfmpeg?: (args: string[]) => Promise<void>;
-    readOutputFile?: (filePath: string) => Promise<Buffer>;
-};
-
-let testHooks: RenderRouteTestHooks = {};
-
-export function setAiImageRenderRouteTestHooks(hooks: RenderRouteTestHooks) {
-    testHooks = hooks;
-}
 
 export async function POST(request: Request) {
     const startedAt = Date.now();
@@ -405,7 +395,8 @@ function escapeFilterPath(filePath: string) {
 }
 
 function runFfmpeg(args: string[]) {
-    if (testHooks.runFfmpeg) return testHooks.runFfmpeg(args);
+    const hooks = getAiImageRenderRouteTestHooks();
+    if (hooks.runFfmpeg) return hooks.runFfmpeg(args);
 
     return new Promise<void>((resolve, reject) => {
         const child = spawn(resolveFfmpegPath(), args, {
@@ -429,5 +420,5 @@ function runFfmpeg(args: string[]) {
 }
 
 function readRenderedOutput(filePath: string) {
-    return testHooks.readOutputFile?.(filePath) ?? readFile(filePath);
+    return getAiImageRenderRouteTestHooks().readOutputFile?.(filePath) ?? readFile(filePath);
 }

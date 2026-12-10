@@ -1,0 +1,12 @@
+# EP36 — Sự Kiệt Sức Của Việc “Tự Giám Sát Bản Thân”: Khi Bạn Vừa Là Diễn Viên Vừa Là Vị Giám Khảo Khắc Nghiệt Nhất Ngồi Chấm Điểm Từng Câu Nói Lỡ Lời Của Mình Suốt Cả Đêm
+
+## Chủ đề tâm lý học cốt lõi
+- **Hyper-Reflexivity & Inner Tribunal (Tự giám sát quá mức — Louis Sass & David Clark)**: Trạng thái tâm trí tự tách đôi kiệt quệ khi một nửa con người bước ra trò chuyện, còn nửa kia ngồi trên ghế chánh án soi xét giọng điệu, nét mặt và chấm điểm từng cử chỉ nhỏ nhất của chính mình.
+- **Post-Event Rumination (Vòng lặp nghiền ngẫm sau giao tiếp — David Clark & Adrian Wells)**: Căn phòng dựng phim lúc 2 giờ sáng trong não bộ — cắt bỏ hai tiếng trò chuyện ấm áp để phóng đại đúng ba giây lỡ lời thành một bản cáo trạng chiếu lặp lại suốt đêm.
+- **Compassionate Self-Distancing (Người quan sát bao dung — Ethan Kross & Kristin Neff)**: Thu hồi cây bút đỏ, tắt đèn pha tra khảo trên sân khấu nội tâm và nhìn lại sự vụng về của chính mình bằng ánh mắt hiền hòa như nhìn một người bạn thân đã thấm mệt.
+
+## Cấu trúc 4 Hồi — 24 Phân Cảnh Chuẩn Đạo Diễn v2.12 (`>= 600 LOC / setsAct*.tsx`)
+- **Hồi 1 (Cảnh 01–06)**: Căn phòng ngủ lúc 2:14 sáng khi cả dãy phố đã tắt đèn, hồi ức chiếc bàn cà phê chiều muộn với câu nói đùa lỡ nhịp nửa giây, thẻ thuật ngữ *Tự Giám Sát Quá Mức*, phòng hóa trang hậu trường nhiều bóng đèn gương, sảnh thang máy tan tầm giữa đám đông thản nhiên, khung cửa phòng tắm hẹp lúc 2:30 sáng với giọt nước lạnh.
+- **Hồi 2 (Cảnh 07–12)**: Phòng dựng phim nhựa lúc nửa đêm treo đầy dải phim 35mm, sân khấu khán phòng trống trơn chỉ có một bóng hình chính mình ngồi chấm điểm dưới đèn pha, thẻ thuật ngữ *Vòng Lặp Nghiền Ngẫm Sau Giao Tiếp*, bàn học tuổi thơ dưới ánh đèn chụp xanh và lọ bút đỏ sửa lỗi, trạm xe buýt chiều mưa ai cũng bận ôm nỗi lo riêng, thẻ thuật ngữ *Người Quan Sát Bao Dung*.
+- **Hồi 3 (Cảnh 13–18)**: Căn bếp nhỏ 2:45 sáng với cốc sữa ấm bốc khói, đặt úp chiếc điện thoại xuống bàn gỗ cạnh sổ tay khép lại, đứng bên khung cửa sổ ngắm hàng trăm mái nhà yên ngủ, tắt đèn pha gắt trên sân khấu nội tâm để bước xuống lối đi ấm, gấp cuốn sổ chấm điểm bìa đỏ bên đầu giường khi trời hửng sáng, sân thượng bình minh đón làn gió sớm đầu ngày.
+- **Hồi 4 (Cảnh 19–24)**: Cận cảnh hơi thở nhẹ nhõm bên khung cửa nắng mai, tiệm bánh mì đầu ngõ trò chuyện tự nhiên không kịch bản, bàn cà phê sân gạch dưới tán cây cười vang cùng bạn thân, bờ kênh rợp bóng cây bước đi thanh thản, đồi cỏ công viên nhìn xuống thành phố nắng sớm, đại cảnh crane rút cao trên đại lộ rợp nắng buổi sáng.

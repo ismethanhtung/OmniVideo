@@ -1,0 +1,18 @@
+{
+  "id": "video-style-3d-toon",
+  "name": "3D Toon World (Three.js + Nhân vật vẽ 2D)",
+  "shortLabel": "3D Toon World",
+  "engine": "Three.js WebGL + 2D Canvas Cast (Stage)",
+  "speedRating": "Trung bình (Draft 540p nhanh)",
+  "thermalRating": "Tối ưu M1 với Draft 540p / Balanced 1080p",
+  "visualQuality": "Thế giới 3D có viền mực + nhân vật hoạt hình",
+  "sampleEpisodeId": "ep3",
+  "previewFile": "preview.jpg",
+  "description": "Dựng bối cảnh 3D hoàn toàn bằng code Three.js (đổ bóng, viền mực ink, camera bay tự do 360°) kết hợp nhân vật 2D vẽ động từng frame (nón lá, mũ tướng, biểu cảm, cầm gươm/đuốc). Rất linh hoạt để diễn hoạt nhiều góc máy và tương tác.",
+  "bestFor": [
+    "Explainer vui nhộn (kiểu Ricks Clips)",
+    "Cảnh cần camera bay 3D & mực nước/vật thể động",
+    "Nhân vật hoạt hình biểu cảm đồng nhất 100%"
+  ],
+  "promptTemplate": "Dùng skill video-style-3d-toon để làm 1 tập Animated Short mới (tiếng Việt, dùng Piper TTS) về chủ đề: [NHẬP CHỦ ĐỀ CỦA BẠN]"
+}

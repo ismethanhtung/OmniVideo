@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360">
+  <rect width="900" height="360" rx="18" fill="#161B33"/>
+  <text x="450" y="38" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="18" fill="#F2C14E">REACHMORA GRAPHICS PACK (PopLabel · RubberStamp · LowerThird · Polaroid)</text>
+  <!-- PopLabel -->
+  <text x="210" y="135" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="44" fill="#B8F04A" stroke="#18161B" stroke-width="9" paint-order="stroke" transform="rotate(-6, 210, 135)">7.000 TẤN!</text>
+  <!-- Rubber Stamp -->
+  <g transform="translate(650, 130) rotate(-9)">
+    <rect x="-150" y="-42" width="300" height="84" rx="12" fill="none" stroke="#C8242C" stroke-width="7"/>
+    <rect x="-140" y="-32" width="280" height="64" rx="8" fill="none" stroke="#C8242C" stroke-width="3"/>
+    <text x="0" y="15" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="40" fill="#C8242C">TUYỆT MẬT</text>
+  </g>
+  <!-- LowerThird -->
+  <g transform="translate(70, 235)">
+    <rect x="0" y="0" width="340" height="82" rx="8" fill="#0D0F1E" stroke="#18161B" stroke-width="4"/>
+    <rect x="0" y="0" width="12" height="82" fill="#F2C14E"/>
+    <text x="28" y="38" font-family="sans-serif" font-weight="900" font-size="26" fill="#FFF6DC">VICTOR LUSTIG</text>
+    <text x="28" y="66" font-family="sans-serif" font-weight="800" font-size="16" fill="#F2C14E">SIÊU LỪA THẾ KỶ</text>
+  </g>
+  <!-- Mini Polaroid -->
+  <g transform="translate(650, 275) rotate(-5)">
+    <rect x="-95" y="-70" width="190" height="132" rx="6" fill="#FFFDF7" stroke="#18161B" stroke-width="4"/>
+    <rect x="-82" y="-58" width="164" height="88" fill="#77b5f5" stroke="#18161B" stroke-width="3"/>
+    <circle cx="0" cy="-14" r="28" fill="none" stroke="#C8242C" stroke-width="5"/>
+    <text x="0" y="50" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="14" fill="#18161B">SOLD... TWICE!</text>
+  </g>
+</svg>

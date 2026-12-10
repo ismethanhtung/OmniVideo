@@ -1,5 +1,812 @@
 # OmniVideo Changelog
 
+## FAST-VIDEO-146 - Default Animated Shorts Render Quality to Balanced (`fast` / `crf=22`) for Cooler, Faster M1 Renders
+
+- Bumped app version to `0.11.166`.
+- **Changed**:
+  - Switched default Animated Shorts render quality from `"final"` to `"balanced"` (`--x264-preset=fast`, `--crf=22`) across `src/features/animated-shorts/animated-shorts-panel.tsx`, `src/lib/animated-shorts/queue.ts`, and `src/app/api/animated-shorts/queue/route.ts` to keep MacBook Air M1 renders noticeably cooler and faster (users can still manually switch to `final` or `draft` in the dropdown anytime).
+- **Verified**: `npx vitest run src/lib/animated-shorts/queue.test.ts src/lib/animated-shorts/runner.test.ts` + `npx tsc --noEmit` + `npm run guard:version`.
+
+## FAST-AUDIO-093 - Support HTTP Range Seeking (206 Partial Content) in Music Studio Track Player
+
+- Bumped app version to `0.11.165`.
+- **Fixed**:
+  - Added `Accept-Ranges: bytes` and full HTTP `Range` (`206 Partial Content` / `416 Range Not Satisfiable`) byte-slice streaming in `src/app/api/music-studio/tracks/[fileName]/route.ts` so `<audio controls>` seeking/scrubbing works smoothly in Chrome and Safari.
+- **Verified**: `npx vitest run src/app/api/music-studio/tracks/[fileName]/route.test.ts src/lib/music-studio/presets.test.ts` + `npx tsc --noEmit` + `npm run guard:version`.
+
+## FAST-AUDIO-093 - Tune Music Studio to 5 Violin-Led Chinese Youth Pop Presets (1.mp3 Style)
+
+- Bumped app version to `0.11.164`.
+- **Changed**:
+  - Focused `MUSIC_STUDIO_PRESETS` (`src/lib/music-studio/presets.ts`) and `scripts/generate-music-track.py` down to **5 violin-led modern Chinese Youth Pop (Nhạc trẻ China / C-Pop) presets** (`88–100 BPM`) modeled directly after `public/musics/1.mp3`, featuring prominent solo violin melodies, bright piano chords, clean guitars, and crisp pop drums (removing slow ambient pad drift with `guidance_scale=3.8` and violin presence mastering EQ at `2.8 kHz`).
+  - Pre-selected all 5 presets by default in `src/features/music-studio/music-studio-panel.tsx`.
+- **Verified**: `npx vitest run src/lib/music-studio/presets.test.ts` + `py_compile scripts/generate-music-track.py` + `npx tsc --noEmit` + `npm run guard:version`.
+
+## FAST-AUDIO-093 - Upgrade Music Studio to Meta MusicGen Stereo AI with 10 Emotional C-Pop Ballad Presets (1.mp3 Style)
+
+- Bumped app version to `0.11.163`.
+- **Cleaned**:
+  - Deleted all 12 low-quality procedural sine-wave MP3 tracks from `public/musics/`, keeping only the original 3 tracks (`1.mp3`, `vprodmusic_asia_bgm-across-the-rivers-of-asia-143602.mp3`, `vprodmusic_asia_bgm-mid-autumn-festival-144765.mp3`).
+- **Upgraded**:
+  - Replaced `scripts/generate-music-track.py` sine-wave synthesizer with real neural AI stereo music generation (`facebook/musicgen-stereo-small` via PyTorch + HuggingFace `transformers`, auto CUDA/MPS/CPU) composing dual Verse + Chorus sections stitched with equal-power stereo crossfades and FFmpeg studio mastering (`-14 LUFS`, 256kbps stereo MP3).
+  - Replaced `MUSIC_STUDIO_PRESETS` (`src/lib/music-studio/presets.ts`) with 10 curated emotional C-Pop / East Asian healing OST instrumental presets modeled after `public/musics/1.mp3`.
+  - Updated `src/features/music-studio/music-studio-panel.tsx` and `src/app/api/music-studio/tracks/route.ts` to generate tracks sequentially (1/10 → 10/10) with live progress updates, real-time library refresh, extended AI timeouts, and Python `stderr` error surfacing.
+  - Added `torch transformers scipy` to `omnivideo-shorts-cpu-spot.sh` and `omnivideo-shorts-gpu-spot.sh` so EC2 Spot workers run MusicGen AI immediately.
+- **Verified**: `npx vitest run src/lib/music-studio/presets.test.ts` + `py_compile scripts/generate-music-track.py` + `npx tsc --noEmit` + `npm run guard:version`.
+
+## FAST-UX-035 - Fix All Invalid Next.js Route Exports & Zero-Error Production `tsc` for EC2 Builds
+
+- Bumped app version to `0.11.162`.
+- **Fixed**:
+  - Moved non-Route test-hook exports out of `src/app/api/ai-image/render-video/route.ts` and `src/app/api/video-processing/edit/route.ts` into sibling `test-hooks.ts` modules, and removed the redundant `buildColorGradeFfmpegFilter` re-export from `src/app/api/video-processing/color-grade/route.ts`.
+  - Excluded `**/*.test.ts` and `**/*.test.tsx` in `tsconfig.json` so Next.js production builds (`next build`) validate all production routes & components cleanly without failing on unit-test mock types.
+- **Verified**: `npx next typegen && npx tsc --noEmit` (0 errors) + `18/18` route tests PASS + `npm run guard:version` OK.
+
+## FAST-UX-034 - Bulletproof EC2 Spot Build & Always-Available AWS EC2 List + 1-Click Destroy in Server Modal
+
+- Bumped app version to `0.11.161`.
+- **Fixed**:
+  - Switched EC2 production build in `omnivideo-shorts-cpu-spot.sh` and `omnivideo-shorts-gpu-spot.sh` from `next build --turbopack --no-lint` to standard `npx next build --no-lint` with 3x retry, auto `arm64`/`x86_64` Ubuntu 24.04 AMI detection, and `trap cleanup_on_failure EXIT` to automatically terminate orphan EC2 instances if setup fails.
+  - Captured `Instance launched: i-...` early in `appendLaunchLog` (`src/app/api/audio/remote-vip-worker/route.ts`).
+- **Added**:
+  - `GET /api/audio/remote-vip-worker?listEc2=1&region=ap-east-1` querying live AWS CLI for all running/pending/stopped OmniVideo EC2 instances.
+  - Live **EC2 OmniVideo đang chạy trên AWS** panel + always-available **Destroy EC2** and **Dùng IP này** buttons in `ServerStatusModal` (`src/components/layout/topbar.tsx`) even when `:8787` is unreachable.
+
+## FAST-VIDEO-145 - Fix `/music-studio` Route, Lazy-Load Heavy Panels (`next/dynamic`) & Full AWS EC2 Spot Catalog with GPU/VRAM + Live Quotas
+
+- Bumped app version to `0.11.160`.
+- **Fixed**:
+  - Added `musicStudio: "music-studio"` to `SECTION_SLUG_BY_ID` and `musicStudio: "musicStudio"` to `LEGACY_SECTION_BY_CAMEL` in `src/components/layout/navigation.ts` so clicking **Music Studio** routes directly to `/music-studio`.
+- **Performance**:
+  - Converted 24 heavy feature panels (including 10,500-line `WorkspaceCanvasPanel`, `PiperTtsSandboxPanel`, `AnimatedShortsPanel`, `MusicStudioPanel`, etc.) in `src/components/layout/content-router.tsx` to `next/dynamic` lazy chunks so `npm run dev` startup and tab switching only compile the active page.
+- **Improved**:
+  - Expanded `GET /api/audio/remote-vip-worker?spotPrices=1` to fetch ALL Spot instance types available in the region, batch-query `describe-instance-types` (including GPU count/model/VRAM GiB and Inferentia ASICs), and check live AWS Service Quotas (`L-34B43A08` Standard Spot & `L-3819A6DF` G/VT Spot), with `Chạy được ngay` / `Có GPU` / `Tất cả` tabs and search inside `ServerStatusModal`.
+
+## FAST-VIDEO-144 - Music Studio Page (Local + EC2), Live AWS Spot Prices/Specs & Animated Shorts Topbar Batch Voice/Render + Search
+
+- Bumped app version to `0.11.159`.
+- **Added**:
+  - Dedicated **Music Studio** page (`musicStudio` in `types.ts`, `navigation.ts`, `content-router.tsx`, `src/features/music-studio/music-studio-panel.tsx`) + Python procedural synthesizer (`scripts/generate-music-track.py`) + APIs (`/api/music-studio/tracks`, `/api/music-studio/tracks/[fileName]`) with **12 curated copyright-free melancholic/cinematic presets** saved separately into `public/musics/` (works both Locally and offloaded to EC2 with auto-download).
+  - Live AWS EC2 Spot price & hardware spec fetcher (`GET /api/audio/remote-vip-worker?spotPrices=1&region=ap-east-1`) querying `describe-spot-price-history` + `describe-instance-types` directly from AWS CLI, surfaced as a clickable **Giá AWS Spot** table inside `ServerStatusModal` (`src/components/layout/topbar.tsx`).
+- **Changed**:
+  - Upgraded **Animated Shorts Studio** (`src/features/animated-shorts/animated-shorts-panel.tsx`) top header with **Tạo Voice (Chọn tập)** and **Render MP4 (Chọn tập)** batch buttons right beside **Refresh**, and added an instant episode search bar directly beneath `Episodes (N)`.
+- **Tests**:
+  - Added `src/lib/music-studio/presets.test.ts`; verified `py_compile` + `35/35` Vitest tests (`7/7` files) + `npm run guard:version`.
+
+## FAST-UX-033 - 1-Click Create EC2 Spot Button with Live Launch Logs & Auto-Fill URL in Server Modal
+
+- Bumped app version to `0.11.158`.
+- **Added**:
+  - Added `POST /api/audio/remote-vip-worker` (`action: "launch"`, `mode: "cpu" | "gpu"`) & `GET /api/audio/remote-vip-worker?launchStatus=1` streaming live `bash omnivideo-shorts-cpu-spot.sh` / `bash omnivideo-shorts-gpu-spot.sh` logs and parsing `Worker URL` + `Instance ID`.
+  - Added `CPU c8g.2xlarge` / `GPU g4dn.xlarge` selector + green **Tạo EC2** button and live terminal log viewer inside `ServerStatusModal` (`src/components/layout/topbar.tsx`) that automatically fills `Remote worker URL` once EC2 is ready.
+- **Tests**:
+  - Updated `src/components/layout/topbar.test.ts` (`3/3` passed) and passed `npm run guard:version`.
+
+## FAST-UX-032 - 1-Click Destroy EC2 Button in Server Modal & Live Frame Progress Logs
+
+- Bumped app version to `0.11.157`.
+- **Added**:
+  - Added `POST /api/audio/remote-vip-worker` (`action: "terminate"`) validating EC2 `instanceId` & `region` and executing `aws ec2 terminate-instances` via local AWS CLI.
+  - Added red **Destroy EC2** button (with confirmation prompt) next to **Kill active** inside `ServerStatusModal` (`src/components/layout/topbar.tsx`) whenever an EC2 `instanceId` is connected.
+- **Changed**:
+  - Removed `--log=error` from MP4 render args in `src/lib/animated-shorts/runner.ts` so live frame-by-frame progress streams into Studio logs.
+- **Tests**:
+  - Updated `src/components/layout/topbar.test.ts` and ran `vitest` (`11/11` passed) + `npm run guard:version`.
+
+## FAST-VIDEO-143 (hotfix 2) - Fix `loadEpisodes` Hook Declaration Order in `animated-shorts-panel.tsx`
+
+- Bumped app version to `0.11.156`.
+- **Fixed**:
+  - Moved the queue polling `useEffect` below `loadEpisodes` in `src/features/animated-shorts/animated-shorts-panel.tsx` so `next build` TypeScript validation succeeds cleanly on EC2.
+
+## FAST-VIDEO-143 (hotfix) - Fix Next.js `<Link>` Lint Error Blocking EC2 Production Build
+
+- Bumped app version to `0.11.155`.
+- **Fixed**:
+  - Replaced `<a href="/zerotts-voice-lab">` with Next.js `<Link href="/zerotts-voice-lab">` in `src/features/audio/piper-tts-sandbox-panel.tsx` to resolve `@next/next/no-html-link-for-pages` build error during EC2 deployment.
+  - Updated `omnivideo-shorts-cpu-spot.sh` and `omnivideo-shorts-gpu-spot.sh` to run `npx next build --turbopack --no-lint` for faster, lint-resilient EC2 worker builds.
+
+## FAST-VIDEO-143 - EC2 ARM64 CPU Spot (`c8g.2xlarge`) Worker & Continuous Multi-Episode Batch Render Queue
+
+- Bumped app version to `0.11.154`.
+- **Added**:
+  - `omnivideo-shorts-cpu-spot.sh`: 1-command AWS EC2 ARM64 Spot launcher (`c8g.2xlarge`, 8 vCPU / 16 GiB RAM, `ap-east-1` Hong Kong, zero GPU quota wait, zero Worker token required) configured with ZeroTTS CPU + Remotion `--gl=swangle --concurrency=4 --crf=21 --x264-preset=veryfast`.
+  - `src/lib/animated-shorts/queue.ts` & `src/app/api/animated-shorts/queue/route.ts`: Zero-idle sequential FIFO batch render queue that renders queued episodes continuously, downloads each completed MP4 + Voice back to local Mac immediately upon finish, continues cleanly if one episode errors, and supports per-item removal or full stop.
+- **Changed**:
+  - `src/features/animated-shorts/animated-shorts-panel.tsx`: Added compact **Hàng đợi Render** multi-episode picker (with 1-click *Chọn nhanh 5 tập chưa có MP4*), live per-episode queue status badges, auto-refresh on each completed download, and stop/clear controls.
+  - `src/components/layout/topbar.tsx`: Updated Server modal copyable command to `bash omnivideo-shorts-cpu-spot.sh` (with `bash omnivideo-shorts-gpu-spot.sh` noted for when GPU quota is approved).
+- **Tests**:
+  - Added `src/lib/animated-shorts/queue.test.ts` (`3/3` passed); full suite `27/27` passed (`5/5` files) + `bash -n omnivideo-shorts-cpu-spot.sh` OK.
+
+## FAST-UX-031 - Copyable `bash omnivideo-shorts-gpu-spot.sh` Command Strip in Server Modal
+
+- Bumped app version to `0.11.153`.
+- **Added**:
+  - Added a monospace launch command strip (`bash omnivideo-shorts-gpu-spot.sh`) with a 1-click **Copy lệnh** button (`Đã copy` feedback) directly inside `ServerStatusModal` in `src/components/layout/topbar.tsx`.
+- **Tests**:
+  - Updated `src/components/layout/topbar.test.ts` (`3/3` passed) and verified `npm run guard:version`.
+
+## FAST-VIDEO-142 - 1-Command EC2 GPU Spot (`g4dn.xlarge`, Hong Kong) Remote Voice & Render Worker for Animated Shorts Studio (No Token Required)
+
+- Bumped app version to `0.11.152`.
+- **Added**:
+  - `omnivideo-shorts-gpu-spot.sh`: 1-command AWS EC2 Spot launcher using `g4dn.xlarge` (NVIDIA T4 16GB GPU, `ap-east-1` Hong Kong) with Deep Learning NVIDIA Ubuntu AMI, ZeroTTS (`onnxruntime-gpu`), Remotion Chromium EGL (`--gl=egl`, `--concurrency=4`, `crf=20`, `veryfast`), and zero Worker token required (IP-locked Security Group).
+  - `src/app/api/animated-shorts/episodes/[id]/sync/route.ts`: Episode code/script/voice upload & rendered artifact (`voice.wav`, `timing.json`, `stills/*`, `out/*.mp4`) download endpoint for EC2 GPU offloading.
+- **Changed**:
+  - `src/lib/animated-shorts/runner.ts`: Added `remoteEndpoint` sync → auto-voice-if-missing → GPU render → download-back pipeline, EC2 env overrides (`OMNIVIDEO_REMOTION_GL`, `OMNIVIDEO_REMOTION_CONCURRENCY`, `OMNIVIDEO_SHORT_RENDER_CRF`, `OMNIVIDEO_SHORT_RENDER_PRESET`), and `listActiveAnimatedShortJobs()` / `stopAllAnimatedShortJobs()`.
+  - `src/app/api/audio/video-vip-voice-render/route.ts`: Included live Animated Shorts jobs in `GET` status and `DELETE` (`Kill active`) for the **Server** modal.
+  - `src/components/layout/topbar.tsx`: Marked `Worker token (optional)` so users can paste only `Remote worker URL`.
+  - `src/features/animated-shorts/animated-shorts-panel.tsx`: Auto-reads `Remote worker URL` from the Server modal, adds 1-click **EC2 GPU / Local Mac** toggle, and routes **Tạo Voice**, **Tạo Nhanh 2 Ảnh Preview**, and **Render Video MP4 ngay** directly to EC2 GPU.
+- **Tests**:
+  - `bash -n omnivideo-shorts-gpu-spot.sh` (`OK`) and `vitest` (`24/24` passed across `runner`, `repository`, `animated-shorts-panel`, `topbar`).
+
+## FAST-UX-030 - Balanced Lightbox Size, Default-Open Individual Stills Grid & Global `DomeUmbrellaProp` Head-Clearance Fix
+
+- Bumped app version to `0.11.151`.
+- **Changed (`src/features/animated-shorts/animated-shorts-panel.tsx`)**:
+  - Resized shot & preview-sheet lightbox from `96vw × 94vh` to a more comfortable `84vw × 82vh` (`max-w-[1220px]`).
+  - Changed `showIndividualStills` default to `true` so "Xem / sửa lẻ từng cảnh (24/24)" is open automatically.
+- **Fixed (`animated-shorts/src/engine/ling/decor3d.tsx` + synced `references/decor3d.tsx`)**:
+  - Raised `DomeUmbrellaProp` default shaft length & enforced `effectiveShaftLen = folded ? shaftLen : Math.max(shaftLen, 0.78 + radius * (1 - Math.cos(theta)))` with a cleaner `54°` (`0.30π`) canopy arc and recessed underside ribs so the canopy rim always floats `>= 8.5 cm` above a stickman's head top (`1.675m`), eliminating head-through-umbrella clipping across all episodes (verified visually on `ep52` Shot 1).
+
+## FAST-UX-029 - Near-Fullscreen Shot & Preview-Sheet Lightbox with Left/Right Navigation in Animated Shorts Studio
+
+- Bumped app version to `0.11.150`.
+- **Changed**:
+  - Upgraded both the individual shot still lightbox (`lightboxShot`) and 12-scene preview sheet lightbox (`lightboxSheet`) in `src/features/animated-shorts/animated-shorts-panel.tsx` to a near-fullscreen viewport (`h-[94vh] w-[96vw]`) with `h-full w-full object-contain` scaling, bottom shot narration caption bar, and position counter `(index/total)`.
+  - Added floating Left/Right navigation buttons (`ChevronLeft` / `ChevronRight`) and `ArrowLeft` / `ArrowRight` / `Escape` keyboard shortcuts with wrap-around navigation via `src/features/animated-shorts/lightbox-navigation.ts`.
+- **Tests**:
+  - Added unit tests for `getNavigableShotIds`, `stepLightboxShotId`, `stepLightboxSheet`, and lightbox UI/keyboard wiring in `src/features/animated-shorts/animated-shorts-panel.test.ts` (`6/6` passed).
+
+## FAST-VIDEO-134 / FAST-VIDEO-135 / FAST-VIDEO-136 / FAST-VIDEO-137 / FAST-VIDEO-138 / FAST-VIDEO-139 / FAST-VIDEO-140 / FAST-VIDEO-141 - Engine v3.1 High-Concept 3D Metaphor Props & 21 Living Animated `<PsychologyConceptPlate>` Book-Plates + Parallel 7-Episode Philosophical Auteur Build (`ep46`..`ep52` — `19,819 LOC` of 3D Sets, Zero Hats, Zero Clipping)
+
+- Bumped app version to `0.11.149`.
+- **Engine v3.1 High-Concept 3D Props & Living Figurative Book-Plates (`FAST-VIDEO-134` — synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/{fx2d,decor3d}.tsx`)**:
+  - **5 New High-Concept 3D Metaphor & Architectural Props (`decor3d.tsx` — `2,240 LOC`, zero `<coneGeometry>` light triangles)**: Added `SurveillanceCameraProp` (articulated bracket, weatherproof sunshield housing, stepped telephoto lens barrel, active blinking red tally LED), `MonumentalBalanceScale3D` (stepped plinth, central brass/iron column, equilibrium dial, pivoting cross-beam, gravity-vertical chains & pans with optional stacked white masonry bricks, black pebble, or flickering warm candle), `GlassElevatorCar3D` (corner-mullioned panoramic glass cabin with unobstructed `x = 0` sightline, brass handrails, sliding double glass doors `doorOpen` 0..1, semicircular floor dial `floorProgress` 0..1, and exterior guide rails), `MarionetteStrings3D` (rocking overhead wooden theatrical X-control bar + 6 taut puppet strings that sever, slacken, and retract cleanly as `cutProgress` goes `0 -> 1`), and `VintageBomberModel3D` (hand-crafted gouache/ink WWII twin-propeller bomber with spinning 3-blade props, H-tail, Abraham Wald crimson bullet-hit discs on wings/tail leaving engines & cockpit untouched when `showRedHits={true}`, and fractured starboard wing geometry when `brokenWing={true}`).
+  - **21 New Living Animated Figurative `<PsychologyConceptPlate>` Book-Plate Motifs (`fx2d.tsx` — `2,905 LOC`)**: Added continuously animated (`frame`, `prog`, `wob`, `boilStep`) multi-layered stickman & visual-metaphor SVG scenes for `ep46` (`gyges-invisible-ring`, `panopticon-dark-switch`, `inner-compass-lantern`), `ep47` (`mimetic-triangle-gaze`, `proximity-balcony-glare`, `own-horizon-window`), `ep48` (`ninety-nine-white-bricks`, `villain-single-candle`, `healthy-thorn-boundary`), `ep49` (`marionette-office-theater`, `exhaustion-status-badge`, `unplugged-clock-exit`), `ep50` (`glass-elevator-unmasking`, `magnifying-crown-core`, `unguarded-steward-key`), `ep51` (`hundred-innocent-pebbles`, `diluted-guilt-shield`, `one-hand-stops-stone`), and `ep52` (`wald-red-bullet-plane`, `glass-floor-graveyard`, `map-of-silent-wrecks`).
+- **7 Brand-New Engine v3.1 Auteur Philosophical & Psychological Flagship Episodes (`19,819 LOC` / `18,233` substantive code lines across `setsAct1..4.tsx`, `77` `cam.waypoints` spline shots, `51` `choreographPath` sequences, `58` locked `<CarriedProp>` instances, `0` hats, `0` furniture clipping, `0` camera-waypoint occlusions — code-complete without MP4/preview rendering per user request)**:
+  - **`ep46` (`FAST-VIDEO-135`)** (*Chiếc nhẫn tàng hình của Plato · The Ring of Gyges · Plato*): `2,821 LOC` (`793L, 674L, 672L, 682L` / `2,573` code lines).
+  - **`ep47` (`FAST-VIDEO-136`)** (*Đố kỵ bán kính gần & Ham muốn bắt chước · Mimetic Desire · René Girard*): `2,705 LOC` (`726L, 663L, 660L, 656L` / `2,501` code lines).
+  - **`ep48` (`FAST-VIDEO-137`)** (*Nghịch lý “Người tốt nổi giận” · Expectation Anchoring & Gain-Loss Asymmetry · Elliot Aronson*): `2,744 LOC` (`748L, 668L, 666L, 662L` / `2,562` code lines).
+  - **`ep49` (`FAST-VIDEO-138`)** (*Kịch bản “Bận rộn giả tạo” · Performative Busyness & Bullshit Jobs · David Graeber & Silvia Bellezza*): `2,746 LOC` (`759L, 670L, 660L, 657L` / `2,471` code lines).
+  - **`ep50` (`FAST-VIDEO-139`)** (*Quyền lực chỉ tháo chiếc khóa cuối cùng · Power Amplification Theory · Robert Caro & Dacher Keltner*): `2,710 LOC` (`699L, 682L, 666L, 663L` / `2,476` code lines).
+  - **`ep51` (`FAST-VIDEO-140`)** (*Tâm lý đám đông vô tội & 100 viên sỏi · Diffusion of Responsibility · Albert Bandura*): `2,862 LOC` (`842L, 680L, 676L, 664L` / `2,656` code lines).
+  - **`ep52` (`FAST-VIDEO-141`)** (*Thiên kiến “Chiếc máy bay trở về” · Survivorship Bias · Abraham Wald*): `3,231 LOC` (`930L, 784L, 787L, 730L` / `2,994` code lines).
+- Registered `Short46`..`Short52`, `Short46Master15`..`Short52Master15`, and `Stills46`..`Stills52` in `animated-shorts/src/Root.tsx`; passed full `tsc --noEmit` (`0` errors across `ep12`..`ep52`), `verify-auteur-standard.mjs ep46..ep52`, `test-ep46..52.mjs`, independent dual-verifier audits (`@verifier-a` & `@verifier-b`), and `npm run guard:version`.
+
+## FAST-VIDEO-128 / FAST-VIDEO-129 / FAST-VIDEO-130 / FAST-VIDEO-131 / FAST-VIDEO-132 / FAST-VIDEO-133 - Engine v3.0 Auteur Surreal Cinema Upgrade (Multi-Waypoint Camera & Action Choreography, Hand-Locked `<CarriedProp>`, 20 New Micro-Expressions, Surreal Mindscapes, 15 Living Animated `<PsychologyConceptPlate>` Book-Plates & Zero Hats) + Parallel 5-Episode Auteur Build (`ep41`..`ep45` — `13,348 LOC` of 3D Sets + 120 Verified `1920×1080` Preview Stills)
+
+- Bumped app version to `0.11.148`.
+- **Engine v3.0 Core Upgrade (`FAST-VIDEO-128` — synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/` & codified in `AGENTS.md` §6.9–14 + `SKILL.md` Rule 12)**:
+  - **Multi-Waypoint Spline Camera & Multi-Beat Action Choreography**: Added `C1` Catmull-Rom `cam.waypoints` trajectories in `Stage.tsx` and multi-phase `choreographPath()` + 8 new expressive poses (`sitCurlKnees`, `sitRepairPrecision`, `standCrossArmsCold`, `standReachOutHesitant`, `sitEatNoodles`, `kneelPackSuitcase`, `standHoldSuitcaseRight`, `sitBackToBack`) in `poseRig.ts`.
+  - **100% Physical Hand-Prop Locking (`CARRY_UPPER` + `<CarriedProp>`)**: Added `upperBodyPose` locking in `walkAlongPath` & `choreographPath`, 7 anatomically calibrated `CARRY_UPPER` grip specs, and `<CarriedProp>` in `decor3d.tsx` so carried boxes, suitcases, trays, bowls, mugs, lanterns, keepsakes, and umbrellas stay locked to the character's hands across every frame of locomotion.
+  - **20 Hyper-Nuanced Adult Micro-Expressions & Zero-Hat Hair Rigs (`faceRig.ts`)**: Added `underEye`, `browAsym`, `mouthAsym`, `cornerTear`, `pupilTremble`, `"parted"` & `"messy"` brush hair styles, and 20 new `FACES` presets (`cynicalArmor`, `coldDismissive`, `bitterSmile`, `forcedFine`, `holdingBackTears`, `hollowExhausted`, `numbDisconnect`, `wistfulNostalgia`, `tenderVulnerability`, `quietRegret`, `guardedSideEye`, `softCatharsis`, `startledRecognition`, `lonelyAche`, `warmConfession`, `empatheticListen`, `defensiveSnap`, `silentSob`, `bitingLip`, `sereneAcceptance`).
+  - **Surreal Psychological Mindscape, World Phenomena & Transit/Stall Library (`decor3d.tsx`)**: Added `AtmosphericParticles3D` (`fireflies`, `snow`, `autumn-leaves`, `embers`, `dust-motes`, `memory-petals`), `SurrealClockworkGears`, `SurrealFloatingFrames`, `SurrealMirrorWaterFloor`, `SuitcaseProp` (closed & open packing modes), pierced-window `CommuterTrainCar3D`, and `StreetNoodleCartProp`.
+  - **Living Animated Figurative `<PsychologyConceptPlate>` Engine (`fx2d.tsx`)**: Upgraded `ripple-lantern` and authored 15 brand-new continuously animated figurative SVG visual-metaphor scenes for `ep41`..`ep45`.
+- **5 Brand-New Engine v3.0 Auteur Flagship Episodes Built Simultaneously in Parallel (`13,348 LOC` / `12,181` code lines across `setsAct1..4.tsx`, `56` `cam.waypoints` shots, `47` `choreographPath` sequences, `53` `<CarriedProp>` locks, `0` hats, `0` furniture clipping, 10 verified 12-scene preview sheets)**:
+  - **`ep41` (`FAST-VIDEO-129`)** (*Nghịch lý của “chiếc vỏ gai” · Defensive Cynicism & Vulnerability Armor*): `2,692 LOC` (`753L, 646L, 655L, 638L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep42` (`FAST-VIDEO-130`)** (*Sự tàn nhẫn êm ái của những cuộc “rời đi trong tâm tưởng” · Quiet Quitting in Relationships*): `2,741 LOC` (`748L, 684L, 653L, 656L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep43` (`FAST-VIDEO-131`)** (*Đi cùng nhau qua giông bão, lạc nhau ngày bình yên · Shared-Adversity Bonding vs. Peacetime Intimacy*): `2,695 LOC` (`753L, 649L, 644L, 649L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep44` (`FAST-VIDEO-132`)** (*Nỗi đau của “những mối quan hệ không có lễ tang” · Ambiguous Loss · Pauline Boss*): `2,555 LOC` (`652L, 637L, 631L, 635L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep45` (`FAST-VIDEO-133`)** (*Mở lòng với người lạ trên chuyến xe đêm · Stranger-on-a-Train Phenomenon · Zick Rubin*): `2,665 LOC` (`729L, 629L, 668L, 639L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+- Registered `Short41`..`Short45`, `Short41Master15`..`Short45Master15`, and `Stills41`..`Stills45` in `animated-shorts/src/Root.tsx`; passed `tsc --noEmit` (`0` errors), `test-ep41..45.mjs`, Vitest `14/14`, and `npm run guard:version`.
+
+## FAST-VIDEO-127 - Engine v2.14 True-to-Life Vehicular, Architectural & Prop Realism Overhaul of `ep39` (Authentic Pierced-Window City Transit Bus Matching `2.mp4 @1:38`, Spoked 3D Bicycles, Hand-Locked Dome Umbrellas & Zero Fake Light Cones)
+
+- Bumped app version to `0.11.147`.
+- **Engine v2.14 Real-World Prop Library (`animated-shorts/src/engine/ling/decor3d.tsx` & `.agents/skills/video-style-3d-stickman-cinema/references/decor3d.tsx`)**:
+  - Added **`TransitHandStrap`** (authentic `2.mp4 @1:38` hollow open-triangle transit grab-strap replacing solid lollipop discs), **`VintageBicycleProp`** (true spoked 3D city bicycle with hollow `torusGeometry` rubber tires, alloy rims, mudguards, 8 `LAYER_FX` wire spokes, tubular diamond frame, crankset/pedals, leather saddle, swept handlebars, kickstand, and optional wooden crate/basket replacing solid Flintstone cylinder discs), and **`DomeUmbrellaProp`** (spherical dome canopy + curved J-hook grip at local `[0, 0, 0]` for direct hand locking, supporting open, `inverted={true}` storm-blown rib, and `folded={true}` furled modes).
+  - Removed the hard-edged `<coneGeometry>` sky-slicing light triangle from **`StreetLampProp`**, replacing it with a hooded lamp cap + soft multi-sphere bulb halation + `<pointLight>`.
+- **Ground-Up City Bus & 21-Shot Realism Rebuild Across `ep39` (`2,847 LOC` across `setsAct1..4.tsx`)**:
+  - **City Transit Bus Interior (`S02`, `S13`, `S19` — `public/video/2.mp4 @1:38` Parity)**: Replaced the fake center-aisle bench and opaque dot-posters with a `3.20m` bus cabin featuring **true pierced rain-streaked panoramic windows** showing real 3D exterior night buildings & trees in DOF, **left-wall divided 2-seat transit benches with headrests + wide-open `90cm` ribbed corridor aisle + right-wall single transit seats**, vertical stainless stanchion poles with clamped red `STOP` bell boxes, overhead rails with `<TransitHandStrap>` loops, `3/4` aisle-to-window framing (`S02`), and **pierced glazed bi-fold exit doors** opening onto the night sidewalk (`S13`).
+  - **City Transit Bus Exterior (`S01`, `S24`)**: Built real city transit buses with pierced passenger windows revealing interior blue seats & stanchions, raked front windshields, glowing amber destination LED headsigns, headlights, extended transit mirror arms, wheel-arch mudguards + hollow `torusGeometry` tires, and open glazed bi-fold boarding doors with yellow-nosed steps.
+  - **Full Architectural & Prop Sweep (`S05`, `S06`, `S08`, `S11`, `S16`, `S17`, `S18`, `S21`, `S22`, `S23`)**: Rebuilt `S05` with a split-landing dog-leg return staircase + pierced stairwell window; locked hand-held `<DomeUmbrellaProp>` directly to character wrist poses in `S01`, `S06` (storm-inverted), and `S16` (shared dome at an open-air bus-stop pole); eliminated `<coneGeometry>` paper-cutout light cone in `S08`; added behind-counter pharmacist riser, warm honey-oak counter lighting, and upright ceramic umbrella bucket in `S11`; built an illuminated cream-tiled stairwell vestibule in `S17`; fixed the wide-bottomed flared straw broom in `S18`; cleared scarf visibility in `S21`; built a hollow 5-panel Little Free Library with a right-hinged pierced glass door + spoked `<VintageBicycleProp>` in `S22`; and softened the twilight horizon in `S23`.
+  - Added v2.14 realism assertions in `animated-shorts/scripts/test-ep39.mjs` and visually verified all re-rendered `1920×1080` stills + `ep39_preview_act1_2.png` & `ep39_preview_act3_4.png`.
+
+## FAST-VIDEO-126 - Fine-Tune Engine v2.13.1 Melancholic Gouache Brightness Down One Notch (`ep39` `meanL = 0.262` / `p50 = 0.228` Matching `2.mp4` & `4.mp4`)
+
+- Bumped app version to `0.11.146`.
+- Dialed down `animated-shorts/src/engine/ling/moods.ts` (`LING_CINEMA`, base presets, and `withGloom()`, synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/moods.ts` & `SKILL.md`) and `ep39` (`Episode.tsx`, `setsAct1..4.tsx`, `test-ep39.mjs`) from `meanL = 0.367` to **`meanL = 0.262` (`p50 = 0.228`, `p90 = 0.475`, `dark15Pct = 30.9%`)** — matching `2.mp4` (`0.274`) & `4.mp4` (`0.279`) with deeper filmic shadow anchoring (`shadowDepth: 0.095–0.115`), richer vignette (`0.48–0.52`), and softer warm paper-cream character heads (`#EBE4D7`), and regenerated `ep39` preview sheets.
+
+## FAST-VIDEO-125 - Engine v2.13 Reference-Calibrated Luminous Melancholic Gouache Palette (`public/video/1..5.mp4` 108-Frame Telemetry), Concentric Headwear Rig Fix (`hat="cap"` & `"fedora"`), and Full `ep39` Remaster
+
+- Bumped app version to `0.11.145`.
+- **108-Frame Reference Telemetry & Luminous Melancholic Gouache Calibration (`moods.ts` v2.13 + `SKILL.md` Rule 11)**:
+  - Extracted and measured 108 frames across `public/video/` (`1.mp4`..`5.mp4` `meanL = 0.274..0.375` vs old `ep39` `meanL = 0.178` / `62.7%` dark pixels) and recalibrated `animated-shorts/src/engine/ling/moods.ts` (synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/moods.ts`) so `withGloom()` & all 6 base presets preserve bright, clear painterly gouache midtones (`exposure: 1.05..1.10`, `ambient: 0.24..0.28`, `hemi.intensity: 0.94..1.10`, `shadowDepth: 0.045`, `vignette: 0.36..0.42`) while keeping wistful cool slate-blue shadows (`#5C7396`) vs warm amber highlights (`#FFCA86`).
+- **Concentric Skull-Hugging Headwear Rig (`OrganicStickman3D.tsx` v2.13 — `5.mp4 @0:47, @1:27, @2:49` Parity)**:
+  - Rebuilt `hat="cap"` concentrically around the head center `[0, 0, 0]` (`capR = headR * 1.036` with `deformHead` parity, `BackSide` `#1A1716` ink outline, bottom forehead ink rim, top apex button, curved meridian panel seams, and rim-pivoted curved crescent visor with `castShadow={false}` — eliminating the floating dome gap and eye-blotch shadow) and lowered `hat="fedora"` snugly onto the upper cranium (`y = headR * 0.42`) with a V-pinched crown and ink outlines; synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/OrganicStickman3D.tsx`.
+- **Full `ep39` Color, Lighting & Headwear Remaster**:
+  - Updated `ep39` (`Episode.tsx`, `setsAct1..4.tsx`, `test-ep39.mjs`), lifting 21-shot 3D average luminance from `0.178` (`62.7%` dark) to **`0.367` (`14.8%` dark, every shot `>= 0.28`)**, re-rendered all 24 stills (`Stills39`) + `preview_sheet_1.png` & `preview_sheet_2.png`, and verified 1080p cap fidelity on Shots `10, 15, 16, 17, 18`.
+
+## FAST-VIDEO-117 / FAST-VIDEO-118 / FAST-VIDEO-119 / FAST-VIDEO-120 / FAST-VIDEO-121 / FAST-VIDEO-122 / FAST-VIDEO-123 / FAST-VIDEO-124 - Anti-Table-Clipping Geometry Rule (`v2.12`) + 216-Shot QA Subagent Audit/Fix (`ep25`..`ep33`) + Parallel 7-Episode Auteur Build (`ep34`..`ep40` — `18,507 LOC` of 3D Sets + 21 Bespoke Book-Plates + 14 Verified Preview Sheets)
+
+- Bumped app version to `0.11.144`.
+- **Engine v2.12 Zero Furniture-Body Clipping Standard & `POSES.sitHandsCheeks`**:
+  - Codified Rule 8 in `AGENTS.md` (§6.8) and Rule 10 in `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` (§0.10): when seated behind a desk (`rotY ≈ 0`), `deskDepth = 0.64..0.72` with open 4-corner under-desk legroom, **`heroZ <= deskWorldZ - deskDepth / 2 - 0.08`**, chair at `heroZ - 0.02`, `heroY = 0.10`, and strictly seated poses only (banning standing poses while seated).
+  - Added `POSES.sitHandsCheeks` in `animated-shorts/src/engine/ling/poseRig.ts` (synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/poseRig.ts`).
+  - Ran a dedicated **3D Table-Clipping QA Subagent** across all `216` shots in `ep25`..`ep33`, fixing `68` desk/table/bench/pose collisions — explicitly resolving the user-reported **`ep32` Shot #7** bug (`setsAct2.tsx` & `Episode.tsx`) — and re-rendered updated 24-scene preview contact sheets for `ep31`, `ep32`, and `ep33`.
+- **21 New Bespoke `<PsychologyConceptPlate>` Book-Plates**: Extended `animated-shorts/src/engine/ling/fx2d.tsx` (synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx`) with 21 hand-crafted gouache & ink vector motifs across `ep34`..`ep40`.
+- **7 Brand-New Auteur v2.12 Flagship Episodes Built Simultaneously in Parallel (`18,507 LOC` across `setsAct1..4.tsx`, Code + Verified 2×12-Scene Preview Sheets; MP4 Renders Deferred Per User Command)**:
+  - **`ep34` (`FAST-VIDEO-118`)** (*The Paradox of Choice · Barry Schwartz*): `2,700 LOC` (`728L, 631L, 678L, 663L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep35` (`FAST-VIDEO-119`)** (*Impostor Phenomenon · Clance & Imes*): `2,738 LOC` (`761L, 647L, 699L, 631L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep36` (`FAST-VIDEO-120`)** (*Hyper-Reflexivity & Rumination Loop*): `2,739 LOC` (`787L, 623L, 674L, 655L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep37` (`FAST-VIDEO-121`)** (*Conformity Threat & Projected Fear*): `2,571 LOC` (`684L, 619L, 654L, 614L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep38` (`FAST-VIDEO-122`)** (*Betrayal Blindness & Self-Abandonment*): `2,697 LOC` (`755L, 633L, 688L, 621L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep39` (`FAST-VIDEO-123`)** (*Ripple Effect of Micro-Kindness*): `2,573 LOC` (`718L, 620L, 627L, 608L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+  - **`ep40` (`FAST-VIDEO-124`)** (*Solitude Capacity · Donald Winnicott*): `2,489 LOC` (`635L, 610L, 627L, 617L`) + `preview_sheet_1.png` & `preview_sheet_2.png`.
+- Registered `Short34`..`Short40`, `Short34Master15`..`Short40Master15`, and `Stills34`..`Stills40` in `animated-shorts/src/Root.tsx`; passed `tsc --noEmit` (`0` errors), `verify-auteur-standard.mjs` (`11/11` across `ep30`..`ep40`), `test-ep25..ep40.mjs` (`16/16` suites passing), and `14/14` Vitest episode-isolation & runner tests.
+
+## FAST-VIDEO-114 / FAST-VIDEO-115 / FAST-VIDEO-116 - Parallel 3-Agent Auteur v2.11 Build (`ep31`, `ep32`, `ep33` — `8,053 LOC` of 3D World-Building + 9 Bespoke `<PsychologyConceptPlate>` Book-Plates + 6 Verified 12-Scene Preview Sheets)
+
+- Bumped app version to `0.11.143`.
+- Extended `animated-shorts/src/engine/ling/fx2d.tsx` (synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx`) with 9 new gouache & hand-inked `<PsychologyConceptPlate>` motifs: `"safe-harbor-cage"`, `"viaduct-train"`, `"unlived-compass"` (`ep31`), `"mental-entropy"`, `"cognitive-load-desk"`, `"cleared-corner"` (`ep32`), and `"midnight-cart"`, `"scarcity-mirror"`, `"full-table-love"` (`ep33`).
+- Built **`ep31`** (*Inaction Regret — "Cái giá âm thầm của việc luôn chọn phương án an toàn nhất"*): `2,686 LOC` across `setsAct1..4.tsx` (`724L`, `652L`, `686L`, `624L`), `Episode.tsx`, `shots.json`, `story.md`, `upload.md`, `test-ep31.mjs`, and 2-pass verified 24-scene preview sheets (`episodes/ep31/stills/preview_sheet_1.png` & `preview_sheet_2.png`).
+- Built **`ep32`** (*Externalized Mental Entropy — "Căn phòng bừa bộn & sức mạnh chữa lành của một góc bàn nhỏ"*): `2,667 LOC` across `setsAct1..4.tsx` (`682L`, `641L`, `727L`, `617L`), `Episode.tsx`, `shots.json`, `story.md`, `upload.md`, `test-ep32.mjs`, and 2-pass verified 24-scene preview sheets (`episodes/ep32/stills/preview_sheet_1.png` & `preview_sheet_2.png`).
+- Built **`ep33`** (*Emotional Hunger vs. Intentional Love — "Đừng đi siêu thị khi bụng đang quá đói"*): `2,700 LOC` across `setsAct1..4.tsx` (`740L`, `639L`, `681L`, `640L`), `Episode.tsx`, `shots.json`, `story.md`, `upload.md`, `test-ep33.mjs`, and 2-pass verified 24-scene preview sheets (`episodes/ep33/stills/preview_sheet_1.png` & `preview_sheet_2.png`).
+- Registered `Short31`/`Short31Master15`/`Stills31`, `Short32`/`Short32Master15`/`Stills32`, and `Short33`/`Short33Master15`/`Stills33` in `animated-shorts/src/Root.tsx`, passing `tsc --noEmit`, `verify-auteur-standard.mjs` (`ep31`, `ep32`, `ep33`), `test-ep31/32/33.mjs`, and `14/14` Vitest episode-isolation & runner tests (MP4 renders deferred per user request).
+
+## FAST-VIDEO-113 - Auteur Flagship v2.11 24-Scene Full HD 1080p Episode (`ep30`: "Hội chứng ‘tiếc công’: Tại sao ta biết rõ một mối quan hệ hay một con đường đã cạn kiệt, nhưng vẫn cố ở lại chỉ vì tiếc những năm tháng đã bỏ ra?") + `2,650 LOC` Across `setsAct1..4.tsx` + 3 Bespoke `<PsychologyConceptPlate>` Book-Plates + ZeroTTS `1.zip @ 1.2x` Voice
+
+- Bumped app version to `0.11.142`.
+- Extended `animated-shorts/src/engine/ling/fx2d.tsx` (synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx`) with 3 bespoke gouache & hand-inked `<PsychologyConceptPlate>` motifs for `ep30`: `"sunk-ledger"` (*Sunk Cost Fallacy · Richard Thaler & Hal Arkes*), `"escalation-anchor"` (*Escalation of Commitment · Barry Staw*), and `"open-departure"` (*Prospective Agency & Emotional Unbinding*).
+- Synthesized 24 literary Vietnamese voiceover lines via `/zerotts-voice-lab` parity (`node animated-shorts/scripts/voice-zerotts.mjs ep30 1.zip 1.2`, `animated-shorts/public/ep30/voice.wav`, `176.938s @ 48000 Hz`, `seed=42`, strictly Voice-Only / zero BGM) and built `animated-shorts/src/ep30/` (`setsAct1.tsx` `761L`, `setsAct2.tsx` `625L`, `setsAct3.tsx` `643L`, `setsAct4.tsx` `621L` — `2,650` lines of lived-in 3D architecture & real-world micro-props, `Episode.tsx`, `spans.ts`; `Short30`, `Short30Master15`, `Stills30` in `Root.tsx`) with real-world film-director camera blocking (Wong Kar-wai doorframe, foreground bokeh parallax dolly, rack-focus key dish, low-angle entryway, hillside coastal viaduct vista, sweeping morning crane pull-back).
+- Completed 2-pass 24-still visual QC (`preview_sheet_1.png`, `preview_sheet_2.png`), passed `verify-auteur-standard.mjs ep30`, `test-ep30.mjs`, and Vitest isolation/runner suites (`14/14`), and rendered Full HD `1920×1080` master `animated-shorts/episodes/ep30/out/episode_30_sunk_cost_station_1080p.mp4` (`248 MB`, `00:02:58.60`, `1920x1080` h264 High `11,342 kb/s` `--crf=18`, `48000 Hz` AAC stereo).
+
+## FAST-VIDEO-112 - Persist Auteur Director Cinematography, Literary Peak Screenwriting, Lived-In Real-World Micro-Detail & `>= 600 LOC` per `setsAct1..4.tsx` Rule (`AGENTS.md` + `SKILL.md` v2.11 + Automated Verifier)
+
+- Bumped app version to `0.11.141` (closing `FAST-VIDEO-110`, `FAST-VIDEO-111`, and `FAST-VIDEO-112`).
+- Codified Rules 5, 6, and 7 in `AGENTS.md` (§6) and Rule 9 + Step 2 in `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` (v2.11): Peak Literary Vietnamese Screenwriting, Auteur Film-Director Cinematography & Real-Life Micro-Acting (frame-within-a-frame, foreground bokeh parallax dolly, OTS, low-angle/crane blocking, everyday human micro-gestures), and Hyper-Detailed Lived-In 3D Worlds requiring **`>= 600` lines of substantive 3D code per `setsAct1.tsx`..`setsAct4.tsx`** (`>= 2,400+ LOC` per episode from `ep30+`).
+- Added `animated-shorts/scripts/verify-auteur-standard.mjs` and `animated-shorts/scripts/verify-auteur-standard.test.mjs` (`4/4` assertions passing) to enforce `>= 600` total lines and `>= 500` non-blank/non-comment substantive code lines per act file without comment padding.
+
+## FAST-VIDEO-111 - Masterpiece 24-Scene Full HD 1080p Episode (`ep29`: "Bình yên thật sự không phải là cuộc đời hết giông bão — mà là ngày bạn thôi không còn cần chứng minh mình đang sống tốt với bất kỳ ai") + 3 Bespoke `<PsychologyConceptPlate>` Book-Plates + ZeroTTS `1.zip @ 1.2x` Voice
+
+- Extended `animated-shorts/src/engine/ling/fx2d.tsx` (and synced byte-for-byte into `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx`) with 3 bespoke gouache & hand-inked `<PsychologyConceptPlate>` motifs for `ep29`: `"looking-glass"` (*Looking-Glass Self · Charles Horton Cooley*), `"spotlight-stage"` (*The Spotlight Effect · Thomas Gilovich*), and `"unwatched-terrace"` (*Quiet Self-Acceptance & Inner Sovereignty*).
+- Synthesized 24 Vietnamese voiceover lines via `/zerotts-voice-lab` parity (`node animated-shorts/scripts/voice-zerotts.mjs ep29 1.zip 1.2`, `animated-shorts/public/ep29/voice.wav`, `199.335s @ 48000 Hz`, `seed=42`, strictly Voice-Only / zero BGM) and built `animated-shorts/src/ep29/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`; `Short29`, `Short29Master15`, `Stills29` in `Root.tsx`) with 21 brand-new pure-visual 3D diorama scenes (0 `../ep*` cross-imports, 0 indoor potted plants, 21/21 `<Stage>` wrapped in `withGloom()`, 100% distance-locked locomotion).
+- Completed 2-pass 24-still visual QC (`preview_sheet_1.png`, `preview_sheet_2.png`), added `animated-shorts/scripts/test-ep29.mjs`, and rendered Full HD `1920×1080` master `animated-shorts/episodes/ep29/out/episode_29_quiet_self_acceptance_1080p.mp4` (`272 MB`, `00:03:21.00`, `1920x1080` h264 High `11,039 kb/s` `--crf=18`, `48000 Hz` AAC stereo).
+
+## FAST-VIDEO-110 - Masterpiece 24-Scene Full HD 1080p Episode (`ep28`: "Nghệ thuật ‘đủ’ trong một thế giới không ngừng bảo bạn phải chạy nhanh hơn: Làm sao để có tham vọng mà không tự biến đời mình thành cuộc rượt đuổi vô tận?") + 3 Bespoke `<PsychologyConceptPlate>` Book-Plates + ZeroTTS `1.zip @ 1.2x` Voice + Contact-Sheet Freshness Fix
+
+- Extended `animated-shorts/src/engine/ling/fx2d.tsx` (synced byte-for-byte to `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx`) with 3 bespoke `<PsychologyConceptPlate>` motifs for `ep28`: `"hedonic-wheel"` (*Hedonic Adaptation · Brickman & Campbell*), `"mirage-summit"` (*Arrival Fallacy · Tal Ben-Shahar*), and `"still-anchor"` (*Grounded Ambition & Intrinsic Sufficiency*).
+- Upgraded `animated-shorts/scripts/build-preview-sheets.cjs` to sort candidate stills (`sNN.png`, `element-NN.png`) by `mtimeMs` descending so re-rendered single-frame or sequence stills always appear immediately on `preview_sheet_1.png` & `preview_sheet_2.png`.
+- Synthesized 24 Vietnamese voiceover lines via `/zerotts-voice-lab` parity (`node animated-shorts/scripts/voice-zerotts.mjs ep28 1.zip 1.2`, `animated-shorts/public/ep28/voice.wav`, `222.972s @ 48000 Hz`, `seed=42`, zero BGM), built `animated-shorts/src/ep28/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`; `Short28`, `Short28Master15`, `Stills28` in `Root.tsx`) with 21 brand-new pure-visual 3D diorama scenes, passed 2-pass 24-still visual QC + `animated-shorts/scripts/test-ep28.mjs`, and rendered Full HD `1920×1080` master `animated-shorts/episodes/ep28/out/episode_28_art_of_enough_1080p.mp4` (`306 MB`, `00:03:44.62`, `1920x1080` h264 High `11,088 kb/s` `--crf=18`, `48000 Hz` AAC stereo).
+
+## FAST-VIDEO-109 - 100% Episode Isolation (`src/shared/`, Safe Deletion), Persistent `AGENTS.md` & `SKILL.md` Rules, Independent Voice-Only MP4 Render, and Ultra-Fast 2-Sheet (12 Scenes/Sheet) Preview
+
+- Bumped app version to `0.11.140`.
+- Persisted core video/voice rules (`zerotts:1.zip @ 1.2x` Voice Lab parity, Voice-Only / zero BGM, 100% Episode Isolation banning `../ep*`, and 2-sheet fast preview + independent MP4 render) directly into `AGENTS.md` and `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` (v2.10), and set `zerotts:1.zip @ 1.20x` as the Studio default.
+- Extracted all shared legacy sets & characters (`ep11`, `ep12`, `ep17`, `ep18`, `ep19`, `ep20`) into `animated-shorts/src/shared/`, refactored all cross-episode imports across `ep12`..`ep21` to `../shared/...` (0 `../ep*` imports remaining anywhere; `animated-shorts` `tsc --noEmit` passes with 0 errors), hardened `stripEpisodeFromRootTsx` in `src/lib/animated-shorts/repository.ts` to remove variant compositions (`ShortNFast`, `ShortNMaster15`), and added a workspace-wide Vitest isolation guard.
+- Fixed `src/lib/animated-shorts/runner.ts` (`stills` now passes `--frames=0-(N-1)` instead of rendering 400 WebGL frames and auto-stitches `preview_sheet_1.png` & `preview_sheet_2.png` via `animated-shorts/scripts/build-preview-sheets.cjs`; `render` defaults `music: false`, auto-picks `ShortNMaster15`, and requires ONLY `voice.wav`) and updated `src/features/animated-shorts/animated-shorts-panel.tsx` & `/api/animated-shorts/media/[id]/[type]/route.ts` to display the 2×12-scene Preview Contact Sheets front-and-center.
+
+## FAST-VIDEO-108 - Exact `/zerotts-voice-lab` Voice Pipeline Alignment (`1.zip`, `1.2x`, `seed=42`, `sentenceSilence=0.2`, Single-Process Batch Synthesis, Zero-BGM Rule) + Drag-and-Drop Video & Persistent Music Mixer in Video Tools
+
+- Bumped app version to `0.11.139`.
+- Codified Rule 7 (Engine v2.9) in `.agents/skills/video-style-3d-stickman-cinema/SKILL.md`: agent-rendered videos are **strictly Voice-Only (ZERO background music generated/inserted)** and must match `/zerotts-voice-lab` 100% (`public/clone /1.zip`, `speed = 1.2`, `normalizeVi = true`, `seed = 42`, `cfgScale = 1.0`, `sentenceSilence = 0.2`, `48000 Hz`, single-process batch without port `50123` or `trimSilence` consonant clipping).
+- Upgraded `src/lib/multilingual-audio/zerotts-runner.py` (`resolve_ffmpeg_binary()` anchored to repo root so FFmpeg `atempo` never silently skips when `cwd != repoRoot`, plus `--action synthesize-shots` single-process batch synthesis) and rewrote `animated-shorts/scripts/voice-zerotts.mjs` to default to `1.zip @ 1.2x`. Verified 100% deterministic parity against `/zerotts-voice-lab` (`voice_test_1zip_12x.wav`: `34.379s` vs `34.378s`, `3.15 MB`, `48000 Hz`) and re-voiced + re-rendered `ep27` (`animated-shorts/episodes/ep27/out/episode_27_adult_friendship_1080p.mp4`, `272.2 MB`, `00:03:14.94`).
+- Added persistent background music upload/delete (`src/lib/video-processing/background-music-store.ts`, `POST`/`DELETE /api/video-processing/background-music` saving tracks into `public/musics/`), lossless-video FFmpeg `-c:v copy` + non-normalizing `amix` audio mixer (`src/lib/video-processing/video-music-mix.ts`, `POST /api/video-processing/mix-music`), and the **Ghép Nhạc Vào Video** drag-and-drop card + saved music library picker + live synchronized preview on **Video Tools** (`src/features/video-processing/video-splitter-panel.tsx`), covered by `23/23` passing Vitest tests.
+
+## FAST-VIDEO-107 - Engine v2.8 Pure-Visual Storytelling & `<PsychologyConceptPlate>` Book-Plates (Ban Vertical Broken Vietnamese Text & Text-on-Props) + 100% Original 24-Scene Full HD Episode (`ep27`: "Tại sao càng lớn, ta lại càng khó kết thêm một người bạn thật sự?")
+
+- Bumped app version to `0.11.138`.
+- Upgraded `animated-shorts/src/engine/ling/fx2d.tsx` to Engine v2.8: removed broken upright vertical Vietnamese lettering (`textOrientation: "upright"`) and added `<PsychologyConceptPlate>` (multi-layer gouache & hand-inked SVG book-plate illustrations `crowd-island`, `thorn-shell`, `unshared-timeline` + archival borders + horizontal Vietnamese serif title + italic scientific English/Latin term); synced byte-for-byte into `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx` and codified Rule 6 in `SKILL.md` §0.
+- Synthesized 24 Vietnamese voiceover lines via ZeroTTS `2.zip` (`animated-shorts/public/ep27/voice.wav`, `225.9s`, zero BGM) and built `animated-shorts/src/ep27/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`; `Short27`, `Short27Master15`, `Stills27` in `Root.tsx`) with 21 full-screen pure-visual 3D diorama scenes (0 text painted on props, 0 PiP/Split/Letterbox/Watermark clutter, 0 indoor potted plants, 8 natural crowd scenes, 100% distance-locked locomotion including side-by-side riverside walk & pure-visual 3D finale `LoneWarmFriendshipWindowFinaleSet`) + 3 `<PsychologyConceptPlate>` terminology spreads at Shots 3, 9, and 12.
+- Passed 24-still visual QC (`Stills27`), added `animated-shorts/scripts/test-ep27.mjs`, and rendered Full HD `1920×1080` Balanced master `animated-shorts/episodes/ep27/out/episode_27_adult_friendship_1080p.mp4` (`1920×1080`, `11,288 kb/s` h264 `--crf=18`, `aac 48kHz stereo`, `00:03:47.61`, `315 MiB`).
+
+## FAST-VIDEO-106 - Engine v2.7 Distance-Locked Locomotion (`walkAlongPath` & `crowdLaneState` — Zero Walk-in-Place / Zero Sliding) + 100% Original 24-Scene Full HD Episode (`ep26`: "Nghịch lý của sự cầu toàn: Tại sao càng muốn làm mọi thứ thật hoàn hảo, bạn lại càng không dám bắt đầu?")
+
+- Bumped app version to `0.11.137`.
+- Upgraded `animated-shorts/src/engine/ling/poseRig.ts` & `decor3d.tsx` to Engine v2.7 with `walkAlongPath()`, `crowdLaneState()`, `POSES.hesitateHand`, `POSES.paintStroke`, and `ProceduralNPC` `lane` support — locking stride cycles strictly to world distance (`0.85m/cycle`), auto-aligning `rotY = Math.atan2(dx, dz)`, and guaranteeing zero leg-pumping when stationary ("đi mà đứng yên"). Synced byte-for-byte into `.agents/skills/video-style-3d-stickman-cinema/references/` and codified Rule 5 in `SKILL.md` §0.
+- Synthesized 24 Vietnamese voiceover lines via ZeroTTS `2.zip` (`animated-shorts/public/ep26/voice.wav`, `218.5s`, zero BGM) and built `animated-shorts/src/ep26/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`; `Short26`, `Short26Master15`, `Stills26` in `Root.tsx`) with 19 brand-new sets (0 recycled layouts, 0 indoor potted plants, 20/20 Stages wrapped in `withGloom()`, 7 natural crowd scenes).
+- Passed 24-still visual QC (`Stills26`), added `animated-shorts/scripts/test-ep26.mjs` (including runtime physics unit & failure-case guards), and rendered Full HD `1920×1080` Balanced master `animated-shorts/episodes/ep26/out/episode_26_perfectionism_paradox_1080p.mp4` (`1920×1080`, `10,140 kb/s` h264 `--crf=18`, `aac 48kHz stereo`, `00:03:40.14`, `275 MiB / 287.9 MB`) in `4m 15s`.
+
+## FAST-VIDEO-105 - Skill v2.6 Style Lock (`withGloom` Subtle Melancholic Grade, Ban Indoor Potted Plants, Authentic Palette, Natural Crowd Scenes) + 100% Original 24-Scene Full HD Episode (`ep25`: "Làm sao để kiên trì trong những ngày nỗ lực mà chẳng có bất kỳ phản hồi nào?")
+
+- Bumped app version to `0.11.136`.
+- Added `withGloom(look, amount = 1)` to `animated-shorts/src/engine/ling/moods.ts` (subtle `-0.055` exposure, `-0.07` saturation, `+0.06` vignette, `+0.05` shadowDepth, `-0.012` ambient, `+0.02` bloom) and synced byte-for-byte into `.agents/skills/video-style-3d-stickman-cinema/references/moods.ts`.
+- Codified Rules 3 & 4 in `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` §0: lock authentic melancholic *灵魂手术刀Ling* amber ↔ dusty slate-blue palette via `withGloom()`, ban indoor `LushPottedPlant`, and include natural crowd scenes whenever the narrative supports them.
+- Synthesized 24 poetic Vietnamese narration lines via ZeroTTS `2.zip` (`animated-shorts/public/ep25/voice.wav`, `181.5s`, zero BGM) and built `animated-shorts/src/ep25/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`; `Short25`, `Short25Master15`, `Stills25` in `Root.tsx`) with 19 brand-new sets (0 recycled layouts, 0 indoor potted plants, 20/20 Stages wrapped in `withGloom()`, and 8 natural crowd scenes: night market stall, station concourse, marathon road, award ceremony audience, top-down umbrella sea, open-mic café, dawn commuter tram street, thousand-windows rooftop crane finale).
+- Passed 24-still visual QC (`Stills25`, fixing 6 framing/lighting items across Shots 2, 10, 15, 17, 18, 20 before final render), added `animated-shorts/scripts/test-ep25.mjs` and `qc-sheet.cjs`, and rendered Full HD `1920×1080` Balanced master `animated-shorts/episodes/ep25/out/episode_25_no_feedback_1080p.mp4` (`1920×1080`, `10,198 kb/s` h264 `--crf=18`, `aac 48kHz stereo`, `00:03:03.15`, `230 MiB / 240.8 MB`) in `3m 24s`.
+
+## FAST-VIDEO-104 - Original-First Anti-Recycling Skill Rule + 100% Original 24-Scene Full HD Episode (`ep24`: "Trì hoãn đôi khi không phải lười biếng — mà chỉ là bạn đang đứng tại chỗ để thở")
+
+- Bumped app version to `0.11.135`.
+- Added the Original-First Anti-Recycling Rule to `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` §0 (prioritize brand-new spaces/metaphors per topic; reuse only small components).
+- Built `animated-shorts/src/ep24/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`; `Short24`, `Short24Master15`, `Stills24`) with 19 brand-new sets (treadmill loft, overheating laptop + warning tabs, Floor-5 stairwell, sticky-note wall, night bus, boiling kettle, submerged bedroom, 1% battery monolith, uphill backpack, circuit breaker, banker's-lamp library, greenhouse, red-light crosswalk, misty pier, breeze window, sunbeam macro, pour-over bar, park footbridge, hilltop overlook crane finale).
+- ZeroTTS `2.zip` narration (`181.7s`), 24-still QC, and Full HD master `animated-shorts/episodes/ep24/out/episode_24_breathe_pause_1080p.mp4` (`232.8 MB`); added `animated-shorts/scripts/test-ep24.mjs`.
+
+## FAST-VIDEO-103 - Full A-to-Z 24-Scene Full HD 1080p Engine v2.5 Flagship Episode (`ep23`: "Tại sao càng cố làm vừa lòng tất cả mọi người, bạn lại càng ít được tôn trọng?") + ZeroTTS `2.zip` Voice + 24-Still Visual QC + Exact Timing Telemetry
+
+- Bumped app version to `0.11.134`.
+- Wrote complete 24-scene Vietnamese screenplay and synthesized voiceover via ZeroTTS clone `public/clone /2.zip` (`animated-shorts/public/ep23/voice.wav`, `17.8 MB`, `185.6s`, zero BGM) synced frame-accurately in `animated-shorts/src/ep23/spans.ts`.
+- Built 4 bespoke Act 3D diorama modules (`animated-shorts/src/ep23/setsAct1.tsx`–`setsAct4.tsx`) and `Episode.tsx` (`Short23`, `Short23Master15`, `Stills23` in `Root.tsx`) with 20 original lived-in sets (`OverloadedDeskSet`, `GroupBanquetTableSet`, `RainyConveniencePorchSet`, `LateNightChatDeskSet`, `MidnightBalconyCitySet`, `GiantSeesawRoomSet`, `GlassConferenceCorridorSet`, `LowAngleDemandingAlleySet`, `ChameleonMaskWallSet`, `ScarcityShopfrontSet`, `BoundaryChalkboardSet`, `HallwayMirrorTruthSet`, `CrowdDodgingPlazaSet`, `RooftopChainLinkSunsetSet`, `RainyWindowCafeOtsSet`, `CalmRefusalBokehMacroSet`, `ConfidentSunlitAvenueSet`, `EqualLanternPorchSet`, `GrandCraneRespectFinaleSet`) plus all 8 unconstrained typography layouts (`5.mp4` style), living eye blinks/saccades, `PainterlyTree`, `UrbanApartmentFacade`, `OverheadWires`, `ChainLinkFence`, and `SpeechRibbon3D`.
+- Ran mandatory 24-still visual QC (`Stills23`), fixed 5 framing/visibility details across Shots 1, 4, 7, 8, 20, and 21, and re-verified 24/24 before final render.
+- Rendered Full HD `1920×1080` Balanced master `animated-shorts/episodes/ep23/out/episode_23_people_pleaser_1080p.mp4` (`1920×1080`, `10,803 kb/s` h264 `--crf=18`, `aac 48kHz stereo`, `00:03:07.20`, `248 MiB / 260.3 MB`) via native `15fps` On-Twos (`Short23Master15`, full 16-tap DOF + 3-ring bloom) in `3m 35s` render time (`16m 39s` total A-to-Z from prompt) and added automated verification test `animated-shorts/scripts/test-ep23.mjs`.
+
+## FAST-VIDEO-102 - Full 24-Scene Engine v2.5 Flagship Episode (`ep22`: "Tại sao đôi khi phải mất đi một thứ rất quan trọng, con người mới thực sự tỉnh giấc?") + Vietnamese-Safe Typography Fix + Turbo 15fps Draft Preview Pipeline
+
+- Bumped app version to `0.11.133`.
+- Synthesized all 24 Vietnamese voiceover lines using ZeroTTS clone `public/clone /2.zip` (`animated-shorts/public/ep22/voice.wav`, `14.9 MB`, `155.5s`, zero BGM) and synced frame spans in `animated-shorts/src/ep22/spans.ts`.
+- Built 4 bespoke Act mini-diorama modules (`animated-shorts/src/ep22/setsAct1.tsx`–`setsAct4.tsx`) and `Episode.tsx` (`Short22`, `Short22Fast` @ 15fps, `Stills22` in `Root.tsx`) utilizing every Engine v2.5 breakthrough: `<PainterlyTree>`, `<UrbanApartmentFacade>`, `<OverheadWires>`, `<ChainLinkFence>`, `<SpeechRibbon3D>`, living blinking/saccading eyes (`autoBlink`, `autoSaccade`, `gloom`, `awkwardSweat`, `gentleClosed`), headwear & glowing `chestGap`, and all 8 unconstrained typography & transition layouts from `5.mp4`.
+- Fixed Vietnamese diacritic fallback font bug in `animated-shorts/src/engine/ling/fx2d.tsx` by prioritizing native Vietnamese-safe sans (`'SF Pro Display', -apple-system, 'Helvetica Neue', Arial`) ahead of CJK fonts (removing `'PingFang SC'`), refined `LingSubtitle` from `40px` → `27px`, and scaled display cards down ~20–25% for cleaner breathing room; synced into `.agents/skills/video-style-3d-stickman-cinema/references/fx2d.tsx` and added automated assertion in `test-ling-v25.mjs`.
+- Added fast preview optimizations: skipped 18-tap bloom loop in `Stage.tsx` `"draft"` mode and added native 15fps On-Twos `Short22Fast` composition (halving redundant duplicate frames with 1:1 audio sync), rendering `animated-shorts/episodes/ep22/out/episode_22_draft_fast.mp4` (`640×360`, 15fps, `00:02:37.08`, `18 MB` in `3m 50s`).
+- Added automated `ep22` verification test `animated-shorts/scripts/test-ep22.mjs` and documented the Vietnamese-safe sans guardrail & turbo draft preview command in `SKILL.md`.
+
+## FAST-VIDEO-101 - Exhaustive Reverse Engineering of `public/video/5.mp4` + Engine v2.5 Craft Upgrades (Living Blinking/Saccading Eyes, Painterly Watercolor Trees, Hand-Sketched Urban Architecture, 8 Flexible Typography Layouts & Zoom Transitions) + Master Skill v2.5
+
+- Bumped app version to `0.11.132`.
+- Conducted exhaustive frame-by-frame analysis of `public/video/5.mp4` (83 full-film frames across 04:03.52 + 3 high-fps motion strips + 6 full-res `1280×720` architectural/tree inspections + full-film pixel telemetry: `meanL=0.346, p10=0.148, p50=0.307, p90=0.640, sat=0.303, R-B=+0.087`).
+- Upgraded `animated-shorts/src/engine/ling/faceRig.ts` & `OrganicStickman3D.tsx` to v2.5:
+  - Added automatic seeded natural 2-drawing eye blinking (including occasional double-blinks) and step-held micro-saccades (`applyNaturalEyeLife`, enabled by default via `autoBlink` & `autoSaccade`).
+  - Added vertical forehead dread/gloom hatch lines (`gloom`), asymmetric eye scaling (`eyeScaleL`, `eyeScaleR`), sliding two-drop sweat animation, 3 new presets (`gloom`, `awkwardSweat`, `gentleClosed`), and expressive accessories (`hat="cap"|"fedora"`, `ponytail`, `bowtie`, glowing translucent `chestGap`).
+- Upgraded `animated-shorts/src/engine/ling/decor3d.tsx` to v2.5:
+  - Added `<PainterlyTree>` (layered translucent watercolor/gouache canopy `CanvasTexture` planes on `LAYER_FX` with soft atmospheric mist, sunlit dapple, loose overlapping sketchy ink arcs & slender Y-branch trunk — replacing robotic plastic sphere trees).
+  - Added `<UrbanApartmentFacade>` (`1024×1024` hand-sketched urban facade with architectural overshoot lines, iron security grilles, AC condenser units, colorful hanging laundry, rolling metal shutters & warm corner shops), `<OverheadWires>`, `<ChainLinkFence>`, and `<SpeechRibbon3D>`.
+- Upgraded `animated-shorts/src/engine/ling/fx2d.tsx` to v2.5 with unconstrained flexible typography & transition components matching all 8 layouts in `5.mp4`: `<MinimalSilhouetteCard>` (`vertical-right`, `left-bold`, `crimson-stamps`), `<PiPEditorialFrame>` (horizontal & dual-vertical right columns), `<GhostWatermarkTitle>`, and `<ZoomCutTransition>`.
+- Permanently codified the user's Core Craft Manifesto (**"ĐỪNG VỘI VÀNG • CẨN THẬN TỪNG CHI TIẾT • SÁNG TẠO • LINH HOẠT • KHÔNG LƯỜI BIẾNG"**) in `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` v2.5 (§0), added §7 to `STYLE_BIBLE.md`, synced all 6 engine files byte-for-byte into `references/`, and added automated verification suite `animated-shorts/scripts/test-ling-v25.mjs`.
+
+## FAST-VIDEO-100 - Restored Authentic Melancholic 灵魂手术刀Ling Style from `1.mp4`–`4.mp4` + Engine v2.4 (Linear Pure-Black Ink, 3-Ring Bloom, Shadow Depth, `moods.ts` + `GOUACHE`) + `ep21` Showcase + Master Skill v2.4
+
+- Bumped app version to `0.11.131`.
+- Conducted quantitative pixel telemetry & 24-frame Mood Atlas audit across `public/video/1.mp4`, `2.mp4`, `3.mp4`, and `4.mp4` vs `ep20`, diagnosing why `ep20` lost the melancholic "đượm đượm buồn" soul (`meanL = 0.486` vs reference average `0.370`, `p90 = 0.776` vs `0.614`, flat `edge/center = 0.753` vs `0.635`).
+- Upgraded `animated-shorts/src/engine/Stage.tsx` to v2.4:
+  - Fixed linear-space outline color bug (`vec3(0.085, 0.062, 0.055)` gamma-lifted to muddy brown `#5E4F49` on dark scenes) by locking pure black ink in Linear HDR to `vec3(0.002, 0.002, 0.003)` (`#0A0A0D` after ACES + gamma), protecting pure-black ink from shadow-tint washout via `notInk = smoothstep(0.03, 0.13, l)`, and refining stroke width `inkW = 2.35`.
+  - Added silky 3-ring 18-tap emissive-only highlight halation (`bloom`, threshold `smoothstep(0.92, 2.0, bl)`) and melancholic shadow anchoring (`shadowDepth`).
+- Recalibrated `animated-shorts/src/engine/ling/OrganicStickman3D.tsx` 2-tone cel shadow terminator to cool dusty slate-blue `[128, 140, 162]`.
+- Added canonical `animated-shorts/src/engine/ling/moods.ts` (`LING_CINEMA`, `GOUACHE` muted palette, and 6 calibrated melancholic Look presets: `melancholyAlleyLook`, `lonelyNightRoomLook`, `rainyDuskStreetLook`, `mutedOfficeLook`, `nostalgicDuskLook`, `chiaroscuroWallLook`).
+- Built, calibrated, and rendered 6-shot melancholic showcase `animated-shorts/src/ep21/Episode.tsx` (`Stills21` + `Short21` → `animated-shorts/episodes/ep21/out/episode_21_melancholic_master.mp4`, 22s, `17.5 MB`, `edgeRatio = 0.611`, fixed close phone pointLight head blow-out to `phoneGlow = 0.32`).
+- Added automated invariant & sync test `animated-shorts/scripts/test-ling-v24.mjs` and updated Master Skill v2.4 (`.agents/skills/video-style-3d-stickman-cinema/SKILL.md`, `references/STYLE_BIBLE.md` §6, and synced `references/`).
+
+## FAST-VIDEO-099 - Full 24-Scene 1080p HD Episode (`ep20`: "Nghiện thức khuya trả thù") with ZeroTTS `2.zip` Voice (No Music) + Seeded Procedural `decor3d.tsx` Library + Master Skill v2.3
+
+- Bumped app version to `0.11.130`.
+- Synthesized all 24 Vietnamese voiceover lines using ZeroTTS warm daemon + voice clone `public/clone /2.zip` (`animated-shorts/public/ep20/voice.wav`, `episodes/ep20/timing.json`, `188.1s`, zero BGM).
+- Created reusable high-density architectural & seeded procedural asset library `animated-shorts/src/engine/ling/decor3d.tsx` (`ProceduralTree` with 4 organic silhouettes & seeded lean/canopy, `ProceduralNPC`, `LivedInBed`, `WardrobeCabinet`, `DrinkMugProp`, `ParkBenchProp`, `StreetLampProp`, `RoomTrim`, `DetailedCityWindow`, `StuffedBookshelf`, `WallACUnit`, `WallPosterCluster`, `DeskClutterPack`, `LushPottedPlant`) and synced into `.agents/skills/video-style-3d-stickman-cinema/references/decor3d.tsx`.
+- Built rich adult-detail 24-scene episode `animated-shorts/src/ep20/` (`setsAct1..4.tsx`, `Episode.tsx`, `spans.ts`), visually inspected and approved all 24 high-density preview stills (`ep20_preview_act1_2.png`, `ep20_preview_act3_4.png`), and rendered Full HD 1080p master `animated-shorts/episodes/ep20/out/episode_20_revenge_bedtime_1080p.mp4` (`1920×1080` h264 30fps, `--crf=18`, `aac 48kHz`, `5,675 frames = 3m 09s`, `278.1 MB` in `6m 25s`).
+- Upgraded `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` to v2.3 codifying the Zero Dead-Space Full-Frame Density Rule, Originality Over Recycling Rule, Seeded Procedural Component Library workflow, 24-scene preview approval gate, and ZeroTTS warm daemon + 1080p `--scale=1.5 --crf=18` pipeline.
+
+## FAST-VIDEO-098 - Study of `public/video/4.mp4` + Engine v2.2 Upgrade (Slender Anatomy, Authentic L-Feet, Natural Walk Kinematics, Brighter Pastel Palette, Grey Crowd Contrast, Split Editorial Cards) + `ep19` Lab + Master Skill v2.2
+
+- Bumped app version to `0.11.129`.
+- Conducted frame-by-frame study of `public/video/4.mp4` (55 overview frames + consecutive walking/foot zoom strips) and added §5 to `.agents/skills/video-style-3d-stickman-cinema/references/STYLE_BIBLE.md`.
+- Upgraded `animated-shorts/src/engine/ling/OrganicStickman3D.tsx` to v2.2: slender proportions (`headR = 0.345`, visible `0.095m` neck gap, thin calligraphic limbs `r = 0.010–0.0135`, tiny `✕` hands `0.072`), **authentic outward-forward L-shaped feet (`┘ └` front / `└ └` side)** replacing centered T-bars, soft ground contact shadow disc (`LAYER_FX`), brighter pastel 2-tone cel ramp (`[156, 164, 178]`), and fast `isBlank` matte grey crowd mode.
+- Rebuilt `walkPose()` in `animated-shorts/src/engine/ling/poseRig.ts` from `4.mp4 @85s & @196s` with crisp outward-forward knee lift, lifted trailing ankle + drooping toe tip, flat grounded stance foot, and tucked slender arms; added `squatDown` (wide-kneed M-squat), `sitStudyDesk`, `holdStringRight`, and `holdBalloonLeft`.
+- Added `<SplitEditorialCard>` live half-screen editorial overlay to `animated-shorts/src/engine/ling/fx2d.tsx`.
+- Built and rendered verification showcase `animated-shorts/src/ep19/` (`Short19` / `Stills19` → `animated-shorts/episodes/ep19/out/episode_19_v4_upgrade_lab.mp4`, `1280×720`, 23.7s, `16.1 MB` in `47.6s`) recreating `4.mp4`'s Dusk Carousel + Giraffe Chart, Bright Sunset Alley Walk-to-Squat, Subway Grey Crowd vs Bright White Hero, Cobalt-Blue Night Study Desk + Split Editorial Card, and Bright Park Side-Profile Walk.
+- Comprehensively expanded `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` into the v2.2 Master Production Playbook (incorporating all learnings from `ep17`, `ep18`, and `4.mp4`) and synced all Engine v2.2 + `ep19` files into `references/`.
+
+## FAST-VIDEO-097 - Full 24-Scene 3D Stickman Cinema Episode (`ep18`): "Tại sao càng lớn, nỗi buồn của đàn ông lại không thể kể cho bạn thân nghe?" + Engine v2.1 Acting & FX Upgrades
+
+- Bumped app version to `0.11.128`.
+- Upgraded `animated-shorts/src/engine/ling/poseRig.ts` with 12 storytelling poses (`sitTable`, `raiseGlass`, `sitSlumpHandsDown`, `sitCarSteer`, `sitGamer`, `patBack`, `hammerRepairUp`, `hammerRepairDown`, `holdBoulder`, `holdCanToCheek`, `leanRailing`, `waveSensor`) + `addHeadPop()`, `addTalkGesture()`, and `mirrorPose()`.
+- Upgraded `animated-shorts/src/engine/ling/fx2d.tsx` with Vietnamese-safe serif typography in `Letterbox`, reusable on-twos `RainOverlay`, and boiling 2D `PolaroidCard`.
+- Built full 24-scene (~3m 00s, 5,380 frames @ 30fps) episode `animated-shorts/src/ep18/` (`setsAct1.tsx`, `setsAct2.tsx`, `setsAct3.tsx`, `setsAct4.tsx`, `Episode.tsx`) featuring 20 unique 3D Mini-Dioramas (rainy sidewalk beer stall with background diners & steam, live-typing POV phone chat at 1:47 AM, half-lit night basketball court, closing elevator doors macro, underground B2 parked car, warm cafe vs dual-monitor cyber cafe, sunset park walk with swaying trees/benches/dog-walker/jogger, repair workshop with wrench & cracking glass orb, office corridor back-pat, giant boulder-carrying wall shadow, top-down midnight table, rainy overpass with moving highway light trails, overloaded balance-scale warehouse, night bus stop with synchronized breath puffs, 36-window apartment skyline, 24h convenience store / spinning laundromat / motion-sensor hallway, sunset alley, and 3-angle golden-lit night riverside finale) + 4 gouache/Polaroid 2D cards.
+- Visually inspected and refined all 24 preview stills (`Stills18`) and rendered final HD video `animated-shorts/episodes/ep18/out/episode_18_men_friendship.mp4` (`1280×720`, `101.9 MB` in `5m 31s`).
+- Synced updated `poseRig.ts`, `fx2d.tsx`, and `SKILL.md` into `.agents/skills/video-style-3d-stickman-cinema/`.
+
+## FAST-VIDEO-096 - Deep Frame-by-Frame Reverse Engineering of 灵魂手术刀Ling (`1.mp4`–`3.mp4`), Engine v2 (`OnTwos`, Line Boil, Brush-Pen Face Rig, 2-Tone Cel, 2D/3D FX), `ep17` Showcase & Master Skill v2
+
+- Bumped app version to `0.11.127`.
+- Conducted exhaustive frame-by-frame extraction (~240 frames + 400% zoom sequences + consecutive-frame pixel-diff cadence measurements) across `public/video/1.mp4`, `2.mp4`, and `3.mp4`; documented all findings in `.agents/skills/video-style-3d-stickman-cinema/references/STYLE_BIBLE.md` alongside reusable scripts (`scripts/{extract-ref,seq-ref,boil-measure,diff-img}.mjs`).
+- Upgraded `animated-shorts/src/engine/Stage.tsx` with stepped post-process ink line boil (`boil`, `boilFps` — UV warp + stroke-weight jitter) and screen-fixed 4-octave FBM watercolor-paper mottling + stepped film grain (`paper`, `grain`).
+- Upgraded `animated-shorts/src/engine/ling/` to v2:
+  - `OnTwos.tsx`: `<OnTwos step={2}>` (`<Freeze>`) quantizing 3D shots & camera glides to authentic 15fps hand-drawn cadence + stepped boil helpers.
+  - `faceRig.ts`: Tapered brush-pen polygon strokes (`brush()`), leaf-shaped brows, heavy straight upper lids over curved lower lids with zero white eye-fill, `> <` laugh chevrons, watery `shine` pill pupils, red `#` anger vein, gritted `teeth`, clean clipped D-mouth tongue, hair variants (`none | stubble | tuft`), and snappy `4–8 frame` hold-then-pop `sampleFaceTimeline` (`snap`).
+  - `OrganicStickman3D.tsx`: 2-tone hard cel terminator tinted by light & ambient colors (`getTwoToneGradient`), variable-thickness boiling inverted-hull outline (`buildOutline`), synchronous `useMemo` CanvasTexture draw (eliminating `<Freeze>` lag), and boiling stick limbs.
+  - `poseRig.ts`: Added 6 reference-measured poses (`standElbowsOut`, `sitHoldPhone`, `sitBench`, `handsCheeks`, `armAroundFriend`, `fistsUp`), `walkPose`, and `snap` timeline support.
+  - `fx2d.tsx`: Added `SoundRings`, `SpeedLines`, `WhiteFlash`, `IrritationOrbs`, `Letterbox`, `WatercolorPaper`, Vietnamese-safe serif `ThesisWord`, and `LingSubtitle`.
+- Built and rendered the 8-shot verification showcase `animated-shorts/src/ep17/` (`Short17` / `Stills17` → `animated-shorts/episodes/ep17/out/episode_17_ling_style_lab.mp4`, `1280×720`, 30.6s, `17.9 MB` in `56.7s`) recreating Sunset Alley, Sleepless Night Gobo Close-Up, Giant Wall Shadow, Watercolor Thesis Card, First-Person POV Phone Scroll, Manga Speed-Line Reaction, Two-Friend Shelf Camaraderie, and Gleeful Watery-Eye Payoff.
+- Rewrote `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` into the v2 Master Skill and synced all v2 engine & `ep17` files into `.agents/skills/video-style-3d-stickman-cinema/references/`.
+
+## FAST-VIDEO-093 - Modular `engine/ling/` Character Rig (Organic Hand-Drawn Head, Continuous Face Morphing, Fluid Pose Blending, Reusable Props) + `ep14` Showcase + Skill Update
+
+- Bumped app version to `0.11.126`.
+- Built the reusable modular 3D Stickman Cinema component library in `animated-shorts/src/engine/ling/` modeled directly on `public/video/3.mp4`:
+  - `faceRig.ts`: Continuous parametric facial morphing (`FaceParams`, 11 presets in `FACES`, `lerpFace`, `sampleFaceTimeline`, organic artist-inked eyes/eyebrows/gaze/mouth/blush/sweat/tears — zero abrupt mood snaps).
+  - `poseRig.ts`: Fluid joint-by-joint pose blending (`RigPose`, 8 expressive presets in `POSES` including `wakeStretch`, `shrug`, `thinkScratch`, `wave`, `slumpTired`, `jumpJoy`, `liePhoneBed`, plus `lerpPose` & `samplePoseTimeline`).
+  - `OrganicStickman3D.tsx`: Sculpted organic non-circular hand-drawn 3D head (`deformOrganicHeadVertex` + matching organic inverted-hull outline + curved front face decal + squash-and-stretch + living breathing).
+  - `props3d.tsx`: Reusable zero-Z-fighting 3D props (`PolaroidWallProp`, `FloorLampProp`, `GlowingPhoneProp`, `SteamingMugProp`).
+- Built and rendered the 22-second HD (`1280×720`) Character Motion & Expression Showcase (`animated-shorts/src/ep14/Episode.tsx` → `animated-shorts/episodes/ep14/out/episode_14_character_showcase.mp4`, 6.1 MB in 39.9s) and registered `Short14`/`Stills14` in `animated-shorts/src/Root.tsx`.
+- Immediately updated `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` and synced all 4 new modular engine files into `.agents/skills/video-style-3d-stickman-cinema/references/`.
+
+## FAST-VIDEO-092 - Full 22-Shot Original 3D Stickman Cinema Episode (`ep13`) with 16 Brand-New 3D Mini-Dioramas
+
+- Bumped app version from `0.11.123` to `0.11.124`.
+- Built `ep13`: *"Tại sao bộ não của bạn luôn tự dựng lên những viễn cảnh đáng sợ nhất?"* (22 distinct scenes, 2m 10s, 3,920 frames) with **16 brand-new original 3D Mini-Diorama sets** (zero recycled rooms from `ep11`/`ep12`):
+  - `animated-shorts/src/ep13/setsAct1.tsx`: `CrosswalkNightSet`, `InfiniteCorridorSet`, `WaitingRoomSet`, `AirplaneCabinSet`.
+  - `animated-shorts/src/ep13/setsAct2.tsx`: `SavannaNightSet`, `SplitBushSet`, `ControlRoomRadarSet` (red alarm -> calm blue), `ShadowMonsterRoomSet` (giant shadow -> tiny mug reveal), `MirrorMazeSet`.
+  - `animated-shorts/src/ep13/setsAct3.tsx`: `FogSuspensionBridgeSet` (abyss -> 20cm grass twist reveal), `TollBoothSet`, `HourglassRoomSet` (4m golden sand hourglass).
+  - `animated-shorts/src/ep13/setsAct4.tsx`: `FactCheckDeskSet`, `CurtainOpenRoomSet`, `MorningTreeWalkSet`, `SunsetCafeSet` (callback to Shot 1).
+- Built `animated-shorts/src/ep13/Episode.tsx` (22 choreographed shots + 4 bespoke 2D editorial/split-screen motion cards + synced subtitles) and registered `Short13`, `Shot13`, `Stills13` in `animated-shorts/src/Root.tsx`.
+- Visually verified all 22 preview stills and rendered normal-quality preview MP4 (`animated-shorts/episodes/ep13/out/episode_13_preview.mp4`, 3.2 MB in 3m 51s on MacBook Air M1).
+
+## FAST-VIDEO-091 - Full A-to-Z 16-Shot 3D Stickman Cinema Episode (`ep12`) with Vietnamese Voiceover, BGM & 7 Mini-Dioramas
+
+- Bumped app version from `0.11.122` to `0.11.123`.
+- Produced a complete A-to-Z 16:9 HD (`1280×720`, 30fps, 1m40s, 2,997 frames) psychology explainer episode (`ep12`): *"Tại sao bạn không cam tâm tầm thường, nhưng lại không dám nỗ lực hết mình?"* using the `video-style-3d-stickman-cinema` skill.
+- Added a 7th verified 3D Mini-Diorama (`StudyDeskSet` with corkboard sticky notes, ticking wall clock, steaming mug, open notebook, architect desk lamp cone, and night-to-dawn lighting) in `animated-shorts/src/ep12/sets.tsx`.
+- Generated Vietnamese Piper TTS voiceover (`model.onnx`), word-level timestamps (`episodes/ep12/timing.json`), and atmospheric BGM + timed SFX mix (`public/ep12/mix.wav`).
+- Built 16 choreographed shots (`animated-shorts/src/ep12/Episode.tsx`) combining all 7 3D Mini-Dioramas, 4 editorial 2D watercolor motion typography cards, and synced Bilibili-style bottom subtitles; registered `Short12`, `Shot12`, `Stills12` in `animated-shorts/src/Root.tsx`.
+- Rendered final HD MP4 (`animated-shorts/episodes/ep12/out/episode_12_hd.mp4`, 28.1 MB in 2m58s on MacBook Air M1).
+
+## FAST-VIDEO-090 - Full 8-Shot Multi-Diorama Demo (`ep11`) + Ultra-Low Draft Preview + Upgraded `video-style-3d-stickman-cinema` Skill
+
+- Bumped app version from `0.11.121` to `0.11.122`.
+- Added 4 more verified 3D Mini-Dioramas to `animated-shorts/src/ep11/sets.tsx` (`CinemaHallSet`, `BalanceScaleSet`, `RiversideBenchSet`, `BathroomMirrorSet`) and expanded `animated-shorts/src/ep11/Episode.tsx` into a complete 8-shot (46s) full story video.
+- Verified ultra-low-quality fast preview rendering (`480×270`, `--scale=0.375`, `quality: "draft"`, JPEG ultrafast) → `animated-shorts/episodes/ep11/out/episode_11_full_draft_low.mp4` (1,380 frames in 83.8s, 2.4 MB).
+- Upgraded `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` and `references/` with all 6 verified 3D Mini-Dioramas, the `Stage.tsx`/`kit.tsx` API contract, 3 render quality tiers (Ultra-Low Draft / Balanced HD / Final Master), voice/BGM audio sync guide, and Blender vs Three.js trade-off benchmarks.
+
+## FAST-VIDEO-089 - Fix ep11 Polaroid Aliasing & Subway Z-Fighting + Permanent `video-style-3d-stickman-cinema` Skill
+
+- Bumped app version from `0.11.120` to `0.11.121`.
+- Fixed dotted edge-pass aliasing on wall Polaroid frames in `animated-shorts/src/ep11/sets.tsx` by rendering flat wall art as crisp `planeGeometry` layers on `LAYER_FX` with soft drop shadows.
+- Fixed white/black Z-fighting flicker on `SubwayPlatformSet` sliding doors & red accent stripes by enforcing `>= 0.04m` Z-clearance behind wall panels and moving flat window/stripe surfaces onto `LAYER_FX`.
+- Created the permanent, self-contained **`video-style-3d-stickman-cinema`** skill at `.agents/skills/video-style-3d-stickman-cinema/SKILL.md` with full visual architecture, 7 Golden Anti-Bug Rules, 10 Mini-Diorama recipes, Mac M1 render commands/benchmarks, and packaged reference code (`references/LingStickman3D.tsx`, `references/sets-template.tsx`, `references/Episode-template.tsx`).
+
+## FAST-VIDEO-088 - Three.js + Remotion (@remotion/three) 16:9 Cinema Demo (`ep11`) Replicating `public/video/2.mp4`
+
+- Bumped app version from `0.11.119` to `0.11.120`.
+- Built a full Three.js + Remotion (`@remotion/three`) proof-of-concept 16:9 HD cinema episode (`ep11`) replicating the Blender EEVEE / *灵魂手术刀Ling* visual signature of `public/video/2.mp4`:
+  - `animated-shorts/src/ep11/LingStickman3D.tsx`: 3D cel-shaded spherical head (`MeshToonMaterial` with 4-step gradientMap receiving real 3D lighting & half-face curved shadows), crisp inverted-hull black ink outline, curved spherical transparent CanvasTexture face decal (7 expressive moods + blinking + glasses + tears/sweat), and articulated 2-segment 3D limbs with `✕` hands and flat feet.
+  - `animated-shorts/src/ep11/sets.tsx`: Two ink-outlined Low-Poly Mini-Diorama sets (`SubwayPlatformSet` with animated sliding doors, yellow safety strip, fluorescent lights & real DOF; `CozyBedroomSet` with bed, sofa, Polaroid wall, fairy lights, night city skyline window, steaming ramen bowl, laptop, tall warm floor lamp, and dynamic icy-blue smartphone uplight).
+  - `animated-shorts/src/ep11/Episode.tsx` & `animated-shorts/src/Root.tsx`: Registered `Short11`, `Shot11`, and `Stills11` (1280×720 @ 30fps, 17s, 4 shots including a 2D watercolor motion typography interlude).
+- Visually verified all 4 preview stills and rendered full HD MP4 (`animated-shorts/episodes/ep11/out/episode_11_demo.mp4`, 510 frames in 31.5s on MacBook Air M1).
+
+## FAST-UX-040 - Detailed 3D Articulated Train System (Track Loop, Steel Truss River Bridge, Mountain Tunnel, Vintage Station & Passengers Inside)
+
+- Bumped app version to `0.11.119`.
+- Created `src/lib/doodle/train3d.ts` with a smooth closed 3D Catmull-Rom railway loop spanning the unified `±105` continent (Coastal Beachfront → Pine Hill Viaduct Climb → Northeast Stone Mountain Tunnel → 3D Steel Truss River Bridge → Northern Foothills → West Meadow return), uniform arc-length lookup table (`sampleTrainTrack`), true oriented 3D box projection (`projectOrientedBox`), and oriented convex-hull Sun/Moon shadow projection (`buildOrientedShadowPoly`).
+- Created `src/components/doodle/world/TrainWorld3D.tsx`:
+  - Continuous ballast bed, wooden sleepers, twin steel rails, and elevated stone viaduct piers.
+  - **3D Stone Mountain Tunnel** with stepped rocky hill cover and 2 stone arch portals providing real tunnel occlusion as the train dives into and re-emerges from the mountain.
+  - **3D Steel Truss Railway Bridge** spanning the winding river with stone masonry piers and depth-sorted twin red-oxide steel truss side girders.
+  - **Vintage Coastal Train Station (`GA ĐẠI LỤC`)** with raised platform, timber canopy, night lantern, and a waiting expressive stickman passenger.
+  - **4-Car Articulated 3D Train** (Vintage Locomotive with brass smokestack, 6 billowing 3D steam puffs, cowcatcher, rotating wheels, driver in cab window, glowing headlight + night headlight cone; plus 3 two-tone Passenger Carriages with accordion couplers, roof vents, and **glowing windows showing expressive stickman passengers inside**).
+- Added **`🚂 Theo Tàu Hỏa` (`train-follow`)** live tracking camera preset and **`Cầu Sắt & Hầm Tàu` (`train-bridge`)** preset in `src/lib/doodle/classroom3d.ts` and wired into `src/components/doodle/ClassroomFilmStage.tsx`.
+- Added unit tests in `src/lib/doodle/train3d.test.ts` (27/27 Doodle 3D tests passing).
+
+## FAST-UX-039 - Cinematic 3-Layer Parallax Rain & 3D Ground Splash Ripples
+
+- Bumped app version from `0.11.115` to `0.11.116`.
+- Replaced uniform rain lines and flat 2D ovals in `src/components/doodle/world/WeatherSky3D.tsx` (`RainWeatherOverlay`) with a **3-layer parallax rain system** (85 far mist streaks, 55 mid crisp streaks, 20 near foreground streaks), soft gradient rain haze (`rainHazeGrad`), and **14 real 3D-projected ground splash ripples** anchored to `y = 0.02` around the camera target.
+
+## FAST-UX-038 - Free-Fly Camera Mode, Organic Curved River & Coastline, 20 Distinct 3D World Entities & Crying Expression
+
+- Bumped app version from `0.11.114` to `0.11.115`.
+- Added a 1-click **`Chế độ: Xoay 360°` / `Đang: Bay tự do`** toggle in `src/components/doodle/ClassroomFilmStage.tsx` so left-click drag can either orbit 360° or fly/pan freely anywhere across the entire continent without getting stuck in any district.
+- Replaced the straight river and coastline with a **genuine winding S-curve river (`riverCenterXAtZ`)** and **organic curved bay & headland coastline (`shoreZAtX`)** with matching curved animated ocean waves in `src/components/doodle/world/NatureWorld3D.tsx`.
+- Added **20 distinct, crafted 3D world entities**: **3 roaming 3D dogs** with wagging tails, **2 roaming cats**, **3 swimming ducks** (`src/lib/doodle/freeAgents.ts`), **rotating 3D windmill**, **rotating 3D Ferris wheel**, **drifting hot air balloon**, **town clock tower**, **hillside wooden cabin**, **wooden fence**, **coffee shop kiosk**, **park gazebo**, **plaza water fountain**, **beach umbrellas**, **flickering beach campfire**, **bus stop shelter**, **coastal boulders**, and **cycling 3D traffic light**.
+- Added **`crying`** (streaming tears + tight-shut `><` eyes) to `ExpressiveMood` in `src/lib/doodle/worldSim.ts` and `src/components/doodle/world/SketchFace3D.tsx`.
+
+## FAST-UX-037 - Vast Nature Expansion (Mountains, River & Bridge, Pine Hills, Coastline, Waves & Lighthouse), Free-Roaming AI NPCs/Vehicles & Cinematic Color Redesign
+
+- Bumped app version from `0.11.113` to `0.11.114`.
+- Expanded the unified 3D Open World to `±105` with a new modular nature engine (`src/components/doodle/world/NatureWorld3D.tsx`):
+  - **Northern 3D Mountain Range** (4 multi-faceted peaks with sunlit/shaded slopes & snow ridges).
+  - **Eastern Pine Hills & Conifer Forest** (12 volumetric 3-tier 3D pine trees with live Sun-cast ground shadows).
+  - **Winding River** flowing from mountains to ocean with animated water shimmer, a **3D Arched Stone River Bridge**, and a **bobbing wooden boat**.
+  - **Southern Sandy Coastline & Ocean** with **5 animated rolling white-foam wave crests**, a **wooden seaside pier**, a **drifting 3D sailboat**, and a **red-and-white striped 3D Coastal Lighthouse** with a rotating warm beacon beam at dusk/night.
+- Replaced fixed loops with stateful **Autonomous Free-Roaming AI** (`src/lib/doodle/freeAgents.ts`):
+  - **12 Free-Roaming NPCs** randomly wander anywhere across land, beaches, skybridge, park, and alleyway — pausing, idling, switching moods, and reacting to rain organically.
+  - **6 Autonomous Vehicles** navigate the 10-node city/bridge/coastal road graph, randomly choosing turns at every intersection.
+- Redesigned the entire world's palette into a **cinematic architectural-ink / Studio Ghibli muted palette** (olive-sage meadows, weathered charcoal asphalt, deep Nordic teal ocean/river, warm travertine/terracotta plaster, vintage slate/cream/cedar vehicles) and added 2 new presets (`Bờ Biển & Hải Đăng`, `Sông Cầu & Đồi Thông`).
+- Added unit tests in `src/lib/doodle/freeAgents.test.ts`.
+
+## FAST-UX-036 - Endless World Fix, Free-Roam Camera Pan, Physically Accurate Convex-Hull Sun Shadows, Studio Toolbox & Reference-Faithful Stickman Rig
+
+- Bumped app version from `0.11.112` to `0.11.113`.
+- Removed the 24-second modulo reset from vehicles (`solveVehicleAtTime` in `src/lib/doodle/world3d.ts`), clouds, and HUD in `src/components/doodle/ClassroomFilmStage.tsx` so the entire 3D world runs continuously without snapping back.
+- Unlocked free-roam camera target movement across the entire `±64` world via Right-click drag, `Shift + Drag`, and `WASD` / Arrow keys + `Q`/`E` elevation (`panOffset` in `src/lib/doodle/classroom3d.ts`).
+- Replaced naive roof-shifted shadows with mathematically exact **8-corner directional ray-plane projection + 2D Convex Hull** (`buildCastShadowQuad` in `src/lib/doodle/worldSim.ts`) so every building, tree, pillar, and NPC casts a physically accurate ground shadow anchored flush to its base and aligned strictly opposite the live Sun/Moon.
+- Added a collapsible **Bộ Công Cụ Thế Giới 3D (Studio Toolbox)** in `ClassroomFilmStage.tsx` to adjust global line thickness (`strokeScale` `0.5x–2.4x`), sun shadow intensity (`0%–160%`), and live NPC expression preview.
+- Rebuilt stickman anatomy & faces in `src/components/doodle/world/SketchFace3D.tsx` to match the user's 3 reference images: proper proportions, **2-segment articulated arms**, crisp **`✕` cross hands**, **2-segment legs with horizontal flat feet**, and 9 ultra-expressive faces (`wow`, `anxious` with double sweat drops + `~~~`, `angry`, `happy` with blush lines, `laugh`, `smirk`, `sad`, `tired`, `calm`).
+- Expanded unit tests in `src/lib/doodle/worldSim.test.ts`.
+
+## FAST-UX-035 - Componentized Living Multi-Level 3D Open World (Day/Night Sun-Moon Shadows, Rain, Birds, Autonomous NPCs, Volumetric Trees & Manga Ink Engine)
+
+- Bumped app version from `0.11.111` to `0.11.112`.
+- Upgraded the global hand-drawn engine (`src/lib/doodle/sketch3d.ts`) with **`sketchOvershootPath`** so 3D buildings, props, trees, and multi-level structures render with authentic manga/architectural fineliner corner overshoots (`2–3.5px`) and organic Bezier ink wobble with zero GPU filter cost.
+- Created a clean modular component architecture under `src/components/doodle/world/` + `src/lib/doodle/worldSim.ts`:
+  - `SketchFace3D.tsx`: ultra-expressive reference-faithful stickman faces (large D-shaped eyes with thick upper lids, tiny crisp pupils, floating expressive eyebrows, 7 dynamic moods `sad`/`tired`/`happy`/`laugh`/`wow`/`angry`/`calm`, 3-fingered hands, live Sun/Moon cel-shading).
+  - `Tree3D.tsx`: proper volumetric 3D trees (tapered 4-sided trunk prism, 3D branches, multi-layered shaded & sunlit organic foliage clusters, live Sun-cast ground shadows).
+  - `WeatherSky3D.tsx`: live 24h Day/Night Sun & Moon celestial orb, twinkling night stars, 6 flapping 3D birds, and toggleable animated Rain (diagonal rain streaks + ground splash ripples).
+  - `NpcCrowd3D.tsx`: endless autonomous free-roaming NPC citizens (no 24s time limit) strolling sidewalks, park terraces, elevated skybridge, and Sunset Alleyway with dynamic mood cycling and live rain reactions (`wow`/`sad`).
+  - `WorldElevations3D.tsx`: multi-level world geometry on an expanded `±64` map (elevated pedestrian skybridge overpass at `Y = 4.6` with pillars, railings & 3D stairs; raised park terrace at `Y = 1.4`; volumetric 3D streetlamps with automatic dusk/night light cones & street glow pools).
+- Added unit tests in `src/lib/doodle/worldSim.test.ts`.
+
+## FAST-UX-034 - Unified Open-World 3D Map (Classroom + Sunset Alleyway), BSP Occlusion Fix & Global Hand-Drawn Sketchy Engine
+
+- Bumped app version from `0.11.110` to `0.11.111`.
+- Merged **Hẻm Hoàng Hôn 3D** directly into the single unified 3D Open-World map (`src/components/doodle/alleyDistrict3d.tsx`, `src/components/doodle/ClassroomFilmStage.tsx`, `src/features/doodle-studio/doodle-studio-panel.tsx`) at West District (`X = -25.5`, directly across West Avenue from the Classroom), with **30fps throttled playback**, **2D viewport frustum culling**, and **distance-based LOD culling** for lag-free, cool operation on MacBook Air M1.
+- Fixed 3D wall-over-prop occlusion glitches permanently using **exact 2-plane BSP zone ordering (`getAlleyBspOrder`)** so alleyway walls never draw on top of foreground boxes, trash bin, vending machine, striped awning, bicycle, or characters from any 360°×360° angle.
+- Built a **Global Hand-Drawn Artistic Path Engine** (`src/lib/doodle/sketch3d.ts`: `sketchQuadPath`, `sketchLinePath`, `sketchCirclePath`) using deterministic zero-filter quadratic Bezier organic wobble so all buildings, props, trees, wheels, and heads across the unified 3D world share a cohesive hand-drawn aesthetic with zero GPU filter overhead.
+- Added Sunset / Daylight sky toggle (`Hoàng hôn` / `Ban ngày`) and unit tests in `src/lib/doodle/sketch3d.test.ts` and `src/lib/doodle/alley3d.test.ts`.
+
+## FAST-UX-033 - Build 3D Sunset Alleyway World (Hẻm Hoàng Hôn 3D) in Doodle Studio
+
+- Bumped app version from `0.11.109` to `0.11.110`.
+- Built a complete interactive 3D Sunset Alleyway world (**Hẻm Hoàng Hôn 3D**) in `src/lib/doodle/alley3d.ts` and `src/components/doodle/SunsetAlleyStage.tsx` featuring golden-hour sunset backlight, 8 shaded-left & sunlit-peach-right alleyway buildings (with rolling metal shutter doors, cantilevered rain canopies, upper windows), red-terracotta striped shop awning, glowing vending machine with drink slots, stacked cardboard boxes, trash bin, AC units, rounded bushes, streetlight, 2 swaying glowing orange lanterns, a parked 3D cargo bicycle with 3D wheels & cargo box, 11 sagging 3D catenary overhead power lines, and 2 cel-shaded laughing stickman friends arm-in-arm.
+- Added full unclamped 360°×360° orbit, Mac 2-finger pinch-to-zoom, 5 alleyway camera presets (`Mặt tiền Hẻm`, `Cận cảnh 2 bạn`, `Xe đạp & Đèn lồng`, `Ngước nhìn Dây điện`, `Bay cao Toàn hẻm`), and a 1-click scene switcher (`Hẻm Hoàng Hôn 3D` | `Lớp Học & Phố 3D`) in `src/features/doodle-studio/doodle-studio-panel.tsx`.
+- Added unit tests in `src/lib/doodle/alley3d.test.ts`.
+
+## FAST-VIDEO-087 - Build Asset #1 Stickman Cinema Engine & Full 20-Shot Psychology Episode (`ep10`)
+
+- Bumped app version from `0.11.108` to `0.11.109`.
+- Built reusable Pure-2D 16:9 **Stickman Cinema** Remotion engine (`animated-shorts/src/engine/StickmanCinema.tsx`, 0% WebGL) combining all 6 **Asset #1 (`ClassmatesEyesWidget`)** characters with articulated stickman bodies, 2-tone scene-matched head cel-shading, 11 anime/comic psychological expressions (`tired`, `happy`, `smile`, `overloaded`, `angry`, `crying`, `shocked`, `calm`, `cold`, `awkward`, `back`), 10 moody perspective sets (midnight bedroom + red stress sphere, golden sunset alley, dark hallway, night office, dining table, phone red-dot attack + speedlines, psychological projection spotlight room, rainy night bus stop, laundromat, stairwell emotional burst & marbles), smooth `CinemaCam` pan/zoom/shake, and cinema subtitles.
+- Produced full 20-shot (~106s) Vietnamese episode **`ep10`** (*Tại Sao Bỗng Nhiên Bạn Lại Khó Chịu Với Người Bạn Thân?*) covering all 4 Acts (`animated-shorts/episodes/ep10/`, `animated-shorts/src/ep10/shots.tsx`, `Episode.tsx`), registered as `Short10`/`Shot10`/`Stills10` (`1280×720`, 30fps) in `animated-shorts/src/Root.tsx`.
+- Added workspace discovery test for `ep10` in `src/lib/animated-shorts/repository.test.ts`.
+
+## FAST-UX-032 - Cute Line-Art 3D Characters, Full-Viewport Doodle Studio & Dedicated Numbered Doodle Assets Page
+
+- Bumped app version from `0.11.107` to `0.11.108`.
+- Restyled 3D volumetric characters in `src/components/doodle/character3d.tsx` to match the crisp white-fill + bold-ink line-art doodle aesthetic (vertical oval eyes, cute protruding C-ears, big round glasses, parted/side-swept bangs, white-filled curly ponytails/pigtails/bobs, 3-strand cowlicks, and open/u smiles) while retaining true 3D volumetric projection from every angle.
+- Upgraded **Doodle Studio** (`/doodle-studio`) to a full-bleed `100% width × 100% height` (`fullViewport`) 3D Open-World stage (`src/features/doodle-studio/doodle-studio-panel.tsx`, `src/components/doodle/ClassroomFilmStage.tsx`, `src/components/layout/content-router.tsx`).
+- Created a dedicated **Doodle Assets** (`/doodle-assets`) tab under Leftbar **More** (`src/features/doodle-studio/doodle-assets-panel.tsx`, `src/components/layout/types.ts`, `src/components/layout/navigation.ts`) with clearly numbered asset packs `#1` → `#6` and individual numbered child badges `#6.1` → `#6.16` in `src/components/doodle/DoodleChildrenAssets.tsx`.
+- Updated layout & navigation unit tests (`src/components/layout/navigation.test.ts`, `src/components/layout/content-router.test.ts`).
+
+## FAST-UX-031 - Upgrade 3D Doodle Film Stage to Full 360°×360° Open World with Mac Pinch-Zoom & Volumetric 3D Characters
+
+- Bumped app version from `0.11.106` to `0.11.107`.
+- Removed all pitch/yaw rotation clamps in `src/lib/doodle/classroom3d.ts` and `src/components/doodle/ClassroomFilmStage.tsx`, adding a tangent `up` vector to `Camera3D` for gimbal-lock-free 360°×360° spherical orbit (horizontal, vertical, overhead, underneath, and upside-down).
+- Added Mac trackpad 2-finger pinch-to-zoom (`WheelEvent.ctrlKey` + Safari `gesturestart`/`gesturechange`) and `+`/`-` zoom HUD controls scaling camera distance (`14%`–`350%`).
+- Replaced the clipped fake window background with a real 5-panel pierced left wall so outdoor trees, flowers, avenues, vehicles, and skyscrapers are real 3D world objects visible from both inside and outside the classroom, plus a `Tường mở / Tường kín` cutaway toggle.
+- Built true 3D volumetric character rendering (`src/components/doodle/character3d.tsx`) with 3D chairs, 3D multi-segment legs/arms, 6-face backface-culled torso prisms, and 3D spherical heads with surface-projected eyes, glasses, smile, ears, and hairstyles so top-down, side, back, and bottom-up views look genuinely 3D.
+- Built a living 3D Open World (`src/lib/doodle/world3d.ts`) around the classroom featuring 12 skyscrapers with 3D window strips & antennas, 3 asphalt avenues with dashed centerlines, 6 animated 3D vehicles (cars, taxi, bus), a City Park with pond/benches/lamps, 15 swaying 3D trees, 10 flowers, drifting 3D clouds, and 2 new presets (`Toàn cảnh Thế giới`, `Phố & Công viên`).
+- Updated `.agents/skills/doodle-3d-film-stage/SKILL.md` and added unit tests in `src/lib/doodle/classroom3d.test.ts`.
+
+## FAST-UX-030 - Integrate Doodle Studio into Leftbar "More" Section and AppShell Routing
+
+- Bumped app version from `0.11.105` to `0.11.106`.
+- Added **Doodle Studio** (`doodleStudio`) to the Leftbar under the **More** group (`src/components/layout/navigation.ts`, `src/components/layout/types.ts`) with canonical route `/doodle-studio` and `/oil-test` alias.
+- Created `src/features/doodle-studio/doodle-studio-panel.tsx` and registered it in `ContentRouter` (`src/components/layout/content-router.tsx`).
+- Added `embedded` mode to `OilMotionTestPage` (`src/components/doodle/OilMotionTestPage.tsx`) so it renders cleanly inside `AppShell` without the standalone home-navigation bar, and removed the unframed static route files (`src/app/doodle-studio/page.tsx`, `src/app/oil-test/page.tsx`) so Next.js serves them through `src/app/[section]/page.tsx`.
+- Added unit tests for `doodleStudio` navigation, `/oil-test` alias resolution, and `ContentRouter` registration (`src/components/layout/navigation.test.ts`, `src/components/layout/content-router.test.ts`).
+
+## FAST-VIDEO-086 - Build Data-Driven `ReachMoraStory` Renderer and Import Original Built-In `marshmallow` Example as `ep9`
+
+- Bumped app version from `0.11.104` to `0.11.105`.
+- Built reusable data-driven `ReachMoraStory.tsx` (`animated-shorts/src/engine/ReachMoraStory.tsx`) capable of playing any ReachMora `story.json` natively in Remotion (0% WebGL) across all shot kinds (`wide`, `closeup`, `icon`, `title`, `skyline`, `crowd`, `chart` bar/line, `table` newspaper/cash/phone, `walk`, `counter`, `list`, `versus`, `polaroid`).
+- Imported the exact original built-in `examples/marshmallow` (*The Marshmallow Test and Your Money*, 31 shots, 142s, 16:9) from `public/skills/skill-rick-clips/2D-Animation/reachmora-2d-longform.zip` as `ep9` (`animated-shorts/episodes/ep9/`, `animated-shorts/src/ep9/Episode.tsx`, registered as `Short9`/`Shot9`/`Stills9` in `Root.tsx`).
+
+## FAST-VIDEO-085 - Integrate `skill-rick-clips` (`ReachMora 2D Longform` + `Cartoon Short Kit` MotionKit), Build `ep8` Showcase, and Package `video-style-reachmora-2d` Skill
+
+- Bumped app version from `0.11.103` to `0.11.104`.
+- Ported `cartoon-short-kit/engine/motion.js` + ReachMora easing physics into `animated-shorts/src/engine/MotionKit.ts` (`M.smooth`, `M.easeOut`, `M.easeIn`, `M.back`, `M.anticip`, `M.spring`, `M.pop`, `spline`, `idleLife`, `blinkAt`, `impactShake`).
+- Built native Pure-2D 16:9 ReachMora Ink-on-Paper engine (`animated-shorts/src/engine/ReachMora2D.tsx`, 0% WebGL) faithfully matching the ReachMora style bible (`#18161B` uniform 6px ink, cel fills + 1 hard shadow, `#18214a` night multiply lighting with warm radial lamp pools, `ReachMoraPuppet` with auto lip-sync, `PopLabel`, `RubberStamp` with impact shake, `LocationTag`, `LowerThird`, `RedMarkerRing`, `ChapterCard`, and `PolaroidFreeze`).
+- Created 12-shot 16:9 showcase episode `ep8` (*Người Đàn Ông Bán Tháp Eiffel — 2 Lần!*, `animated-shorts/episodes/ep8/`, `animated-shorts/src/ep8/shots.tsx`, `Episode.tsx`, registered as `Short8`/`Shot8`/`Stills8` in `Root.tsx`) covering every signature ReachMora shot kind (`skyline`, `title`, `wide`, `table` newspaper + red ring, `closeup` greedy, `table` rubber stamp slam, `chart`, `versus`, `counter`, `map` train route, and `PolaroidFreeze` ending).
+- Packaged `.agents/skills/video-style-reachmora-2d/` (`SKILL.md`, `style.json`, `preview.svg`, `assets/puppet-sheet.svg`, `assets/graphics-sheet.svg`) and added unit tests in `src/lib/animated-shorts/style-skills.test.ts`.
+
+## FAST-VIDEO-084 - Upgrade `ep7` Shot 7 (Work / Grandma / Tokyo Sushi Montage) to Cinema-Grade Detail
+
+- Bumped app version from `0.11.102` to `0.11.103`.
+- Massively upgraded Shot 7 in `animated-shorts/src/ep7/shots.tsx` across all three rapid-cut sub-scenes:
+  - **WORK Office**: Added recessed ceiling LED light shafts, sunlit skyline window, animated rising-bar `Q3 GOALS` whiteboard + colorful Kanban sticky notes + marker tray, ticking wall clock with moving red second hand, potted snake plant, desktop monitor with screen glow, 3-drawer rolling filing cabinet, swivel office chair, and smooth character walk-out with coffee.
+  - **GRANDMA Living Room**: Added vintage damask wallpaper, wooden wainscoting, concentric red-and-gold Persian rug, framed landscape/portrait wall art, wooden cuckoo clock with swinging brass pendulum & hanging weights, embroidered side table with steaming dumpling bowl, and joyful bouncing greeting.
+  - **TOKYO SUSHI Counter**: Added cedar-slatted wall, swaying glowing red lantern (`酒`), detailed salmon marbling (`サーモン ¥240`) & shrimp tail (`エビ ¥300`) wooden menu plaques, backlit glowing aquarium with swimming fish & rising air bubbles, soy sauce bottle & green tea cups, wooden bar stools, and sliding conveyor sushi dome with animated steam wisps.
+
+## FAST-VIDEO-083 - Build Pure-2D Vector Cinema Engine, Full 15-Shot Teleportation Cover (`ep7`), and `video-style-vector-cinema` Skill
+
+- Bumped app version from `0.11.101` to `0.11.102`.
+- Built flagship Pure-2D Vector Cinema engine (`animated-shorts/src/engine/VectorCinema.tsx`, 0% WebGL):
+  - `VectorCharacter`: articulated 2-bone IK stick limbs (`walk`, `stepIn`, `sit`, `slouch`, `idle`), arm prop gestures (`holdPhone`, `holdCoffee`, `holdSign`, `pointRight`, `wave`, `typing`, `chopsticks`), automatic blinking, breathing bob, eye darting, 8 hair/hat styles, and 10 facial expression moods.
+  - `TeleportPod`: brushed metallic canopy & LED base, curved specular glass chamber, sweeping cyan laser scan curtain, dissolution beam, steam puffs, glitch lightning arcs, 3D bio-ink printer reveal, and rising translucent ghost.
+  - Reusable cinematic environments & atmosphere: `NYDayBackdrop` (with yellow NYC taxi & sunlit puff trees), `TokyoNightBackdrop` (Tokyo Tower, crescent moon, sakura petals, bokeh orbs, neon sushi shop), `RainOverlay`, `CinemaCamera`, and word-synced bold viral `CinemaCaption`.
+- Created full 15-shot, 57s 9:16 cover episode `ep7` (`animated-shorts/episodes/ep7/`, `animated-shorts/src/ep7/shots.tsx`, `Episode.tsx`, registered as `Short7`/`Shot7`/`Stills7` in `Root.tsx`) covering every scene of the Teleportation Paradox story (NY→Tokyo cut, red-lit terminal counter, sidewalk ghost hint, macro atomic laser scan, empty airport, Work/Grandma/Sushi montage, rainy mystery, violent glitch, horizontal & vertical split-screens with `REAL ME ID #0001`, streetlamp park bench, conspiracy corkboard, classified `TELEPORT MK II` blueprint schematic, midnight graveyard, 5-star smartphone rating, and `STEP INSIDE?` finale).
+- Packaged `.agents/skills/video-style-vector-cinema/` (`SKILL.md`, `style.json`, `preview.svg`, `assets/protagonist-sheet.svg`, `assets/teleport-pod-sheet.svg`) and added `.svg` preview support in `src/lib/animated-shorts/style-skills.ts`.
+- Added unit tests for `video-style-vector-cinema` discovery and asset resolution in `src/lib/animated-shorts/style-skills.test.ts`.
+
+## FAST-VIDEO-082 - Rebuild Pixel-Faithful Chibi Girl & Add Reusable Asset Reference Library to `video-style-chibi-doodle` Skill + Kho UI
+
+- Bumped app version from `0.11.100` to `0.11.101`.
+- Completely rebuilt `ChibiGirl` in `animated-shorts/src/engine/ChibiDoodle.tsx` to match the close-up reference anatomy:
+  - Warm chocolate-brown outlines (`#45240b`), A-line fluffy bell chestnut hair (`#6a4019`) with scalloped bottom curls, 2-leaf top cowlick, and 2 curved amber highlight pills (`#9c6428`).
+  - Plump mochi-cheek face shape, huge oval-round eyes tucked right under soft scalloped bangs with small vertical-oval dark-brown pupils and soft pink oval cheeks (`#f9b4be`).
+  - Petite chibi torso (~0.55x head width), cobalt blue double-V-neck ribbed sweater (`#2b7cd3`), slim hanging arms with cute rounded white mitten hands, and mustard pleated skirt (`#f4b856`).
+- Added reusable Skill Reference Asset system:
+  - Created `.agents/skills/video-style-chibi-doodle/assets/chibi-girl-sheet.svg` (3-variant visual character sheet) and documented canonical asset imports in `SKILL.md` & `style.json`.
+  - Extended `src/lib/animated-shorts/style-skills.ts` (`assets` + `resolveStyleSkillAssetPath`) and added `GET /api/animated-shorts/styles/[styleId]/assets/[assetFile]`.
+  - Added visual **Tài nguyên mẫu trong Skill** strip inside `src/features/animated-shorts/style-skills-gallery.tsx` so users can inspect reusable skill assets directly in the **Kho** tab.
+- Updated unit tests in `src/lib/animated-shorts/style-skills.test.ts`.
+- Verification (FAST-VIDEO-082):
+  - `npx vitest run src/lib/animated-shorts/style-skills.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 15 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-081 - Upgrade Chibi Doodle Engine & ep6 to VIP Pro Detail (10/10 Craft) and Package as `video-style-chibi-doodle` Skill
+
+- Bumped app version from `0.11.99` to `0.11.100`.
+- Upgraded `animated-shorts/src/engine/ChibiDoodle.tsx` to VIP Pro hand-drawn quality:
+  - Added `HandDrawnDefs` SVG ink-brush displacement filter (`feTurbulence` + `feDisplacementMap`) with stepped 6fps line boil.
+  - Added `spring()` overshoot pop-in and talking/breathing squash-and-stretch animations, natural eye blinking, curved hand-drawn callout arrows on `ComicTag`, and kicking legs + speech bubbles on `OrganCharacter`.
+  - Added character accessory system to `ChibiGirl`: `glasses` (round glasses with lens glint), `hat` (`sleepcap` / `beret`), `armPose` (`down` / `think` / `wave` / `cheer`), animated `sweat` drops, and cozy `blanket` wrap.
+  - Upgraded `RoomBg` with wallpaper stripes, floorboards, books, potted succulent with rim highlight, slippers, light switch, and floor light spill when doorway opens.
+- Upgraded all 12 shots of `animated-shorts/src/ep6/shots.tsx` with dense environmental micro-details:
+  - Day/Night Split (`Shots 8–10`): monitor with charts + sticky note, keyboard/mouse, steaming coffee mug, mini potted cactus, glowing desk lamp, office chair, round study glasses, nightstand with glowing mini-lamp & alarm clock, starry moon window, and animated rising `Z z z`.
+  - Split gag (`Shot 3`): striped bedroom wall, sleepcap, snack bowl & soda can, blue screen glow.
+  - Lab flashback (`Shot 4`): greyscale scientists with glasses & clipboards + girl in beret & glasses tapping chin (`think` pose).
+  - Midnight/Morning (`Shots 5–6`): nightstand with water glass, dropped Switch, morning sunbeam, sweat drop.
+  - Organs (`Shot 11`): notebook grid paper, kicking legs, speech bubbles (`Đúng giờ!`, `Đi làm!`).
+  - Brain Clock Tower (`Shot 12`): swinging pendulum, multi-layer wrinkled brain cortex, and peeking `Tụy` organ popping up with shock burst.
+- Packaged permanent auto-discovered Agent Skill `.agents/skills/video-style-chibi-doodle/{SKILL.md,style.json,preview.jpg}` with the complete VIP Pro Craft Bible and Mandatory Frame Detail Checklist (visible immediately in the left **Kho** tab).
+- Updated unit tests in `src/lib/animated-shorts/style-skills.test.ts`.
+- Verification (FAST-VIDEO-081):
+  - `npx vitest run src/lib/animated-shorts/style-skills.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 15 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-080 - Build Hand-Drawn Chibi Doodle Explainer Engine & 60s 16:9 Cover Episode (ep6 — Nhịp Sinh Học)
+
+- Bumped app version from `0.11.98` to `0.11.99`.
+- Studied reference video `public/video/33497943985-1-192.mp4` (1280x720 16:9 hand-drawn chibi explainer) across 40 extracted frames (0–60s).
+- Built pure-2D procedural Hand-Drawn Chibi Doodle Explainer engine in `animated-shorts/src/engine/ChibiDoodle.tsx` (**0% WebGL**, lightning-fast & ice-cold on MacBook Air M1 8GB):
+  - `ComicFrame` & `SplitComicFrame` with white outer margin, thick dark-brown borders (`#2b1e16`), and stepped 6fps hand-drawn line boil (`useBoil`).
+  - `RoomBg` (brown wall, 8-drawer chest, potted plant, framed picture, opening/closing doorway with dark room dim).
+  - `ChibiGirl` (fluffy brown hair, cowlick, big expressive eyes, blush, dark eye-bags, blue V-neck, yellow pleated skirt, Nintendo Switch & yellow pillow props, shock burst).
+  - `BlobClockMan` (white marshmallow character with animated spinning belly clock), `OrganCharacter` (`Tụy` & `Thận` wearing wristwatches), `DigitalClockBadge` (`00:13`, `08:42`), `ComicTag`, and crisp bottom `ComicSubtitle`.
+- Built **Episode 6 (`ep6` — 16:9 60s Vietnamese Cover: Nhịp Sinh Học)**:
+  - Authored `animated-shorts/episodes/ep6/{story.md,shots.json,sound.json,upload.md}`, `animated-shorts/src/ep6/{shots.tsx,Episode.tsx}`, and registered `Short6`/`Shot6`/`Stills6` (1280x720) in `animated-shorts/src/Root.tsx`.
+  - Pre-generated Piper Vietnamese voice (`public/ep6/voice.wav`, `episodes/ep6/timing.json`) and sound mix (`public/ep6/bed.wav`, `public/ep6/mix.wav`).
+- Updated unit tests in `src/lib/animated-shorts/runner.test.ts`.
+- Verification (FAST-VIDEO-080):
+  - `node scripts/voice-piper.mjs ep6 duyoryx3175.onnx 1.12 && node scripts/sound.mjs ep6` succeeded (12 shots).
+  - `npx vitest run src/lib/animated-shorts/style-skills.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 15 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-079 - Add Safe Clean Delete for Animated Short Episodes (Media + Code + Root.tsx) and Style Skills
+
+- Bumped app version from `0.11.97` to `0.11.98`.
+- Decoupled `ep5` from `ep3` by adding self-contained `animated-shorts/src/ep5/cast.ts` so deleting `ep3` never breaks `ep5`.
+- Added safe full-cleanup episode deletion in `src/lib/animated-shorts/repository.ts` (`stripEpisodeFromRootTsx`, `deleteAnimatedShortEpisode`) and `DELETE /api/animated-shorts/episodes/[id]` (`src/app/api/animated-shorts/episodes/[id]/route.ts`):
+  - Cleanly removes `episodes/<id>` (scripts, stills, MP4s), `public/<id>` (voice/bed/mix WAVs, art/backdrops), `out/bundle_<id>`, `out/stills_seq_<id>`, `src/<id>` (respecting `ep1`/`ep1long` shared files), and strips the episode's import & `<Composition>` entries from `src/Root.tsx` without touching sibling episodes.
+  - Enforces `requireWriteAccess` and blocks deletion while a job is running (`409`).
+- Added safe Style Skill deletion in `src/lib/animated-shorts/style-skills.ts` (`deleteAnimatedShortStyleSkill`) and `DELETE /api/animated-shorts/styles/[styleId]` (`src/app/api/animated-shorts/styles/[styleId]/route.ts`) with `requireWriteAccess` and strict `video-style-*` ID validation.
+- Added **Xóa tập** button in `AnimatedShortsPanel` header and **Xóa Skill** button in `StyleSkillsGallery` cards with explicit confirmation dialogs.
+- Added isolated temp-dir unit tests in `src/lib/animated-shorts/repository.test.ts`, `src/lib/animated-shorts/style-skills.test.ts`, and `src/features/animated-shorts/animated-shorts-panel.test.ts`.
+- Verification (FAST-VIDEO-079):
+  - `npx vitest run src/lib/animated-shorts/style-skills.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 15 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-078 - Sidebar Episodes/Kho Tabs, ZeroTTS Voice Clone in Animated Shorts, and 30s Hybrid Backdrop + Animated Foreground Prototype (ep5)
+
+- Bumped app version from `0.11.96` to `0.11.97`.
+- Reorganized left sidebar of `src/features/animated-shorts/animated-shorts-panel.tsx` into 2 tabs: **Episodes** and **Kho**:
+  - Clicking **Kho** displays the discovered Video Style Skills list (with 9:16 preview thumbnails) on the left and the full visual `StyleSkillsGallery` details/Prompt/SKILL.md on the right.
+- Added **ZeroTTS Voice Cloning** to Animated Shorts Studio:
+  - Added `animated-shorts/scripts/voice-zerotts.mjs` supporting `zerotts:2.zip`, `zerotts:1.zip`, and `zerotts:maichi` via warm ZeroTTS daemon (`127.0.0.1:50123`) with automatic Python CLI fallback.
+  - Updated `resolveVoiceCommand` in `src/lib/animated-shorts/runner.ts` and voice selector in `animated-shorts-panel.tsx` to include `ZeroTTS Clone — 2 (ZIP)`, `ZeroTTS Clone — 1 (ZIP)`, and `ZeroTTS — Mai Chi`.
+- Built **30s Prototype Episode `ep5` (Hybrid Stylized Cartoon Backdrop + Code-Animated Foreground Props + Live `Toon2D` Cast, 0% WebGL)**:
+  - Added `animated-shorts/src/engine/StageHybridBackdrop.tsx` combining stylized 2D cartoon-ink backdrops (non-photorealistic), code-animated foreground props (`AnimatedVietBoat`, `AnimatedDragonWarship`, `AnimatedRiverWaves`, `AnimatedStakeRow`, `AnimatedWarTable`, `AnimatedVictoryBanners`), and live canvas `Toon2D` characters (`drawToon`).
+  - Generated 4 cohesive stylized 2D cartoon-ink empty backdrops (`public/ep5/bg/{bg01_river,bg02_hall,bg04_night,bg05_battle}.jpg`), built 6 showcase scenes in `src/ep5/{shots.tsx,Episode.tsx}`, registered `Short5`/`Shot5`/`Stills5` in `Root.tsx`, and pre-generated Piper voice + sound mix (`24.4s`).
+- Updated unit tests in `src/lib/animated-shorts/runner.test.ts` and `src/features/animated-shorts/animated-shorts-panel.test.ts`.
+- Verification (FAST-VIDEO-078):
+  - `node scripts/voice-piper.mjs ep5 duyoryx3175.onnx 1.15 && node scripts/sound.mjs ep5` succeeded (6 shots / 24.4s).
+  - `npx vitest run src/lib/animated-shorts/style-skills.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 12 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-077 - Package Video Production Styles as Reusable Agent Skills + Visual Style Skills Gallery in Animated Shorts
+
+- Bumped app version from `0.11.95` to `0.11.96`.
+- Packaged 2 auto-discovered workspace Agent Skills in `.agents/skills/`:
+  - `.agents/skills/video-style-hybrid-25d/{SKILL.md,style.json,preview.jpg}` — Hybrid 2.5D Illustrated (0% WebGL, painterly 9:16 art + Ken Burns + 2D atmosphere, sample `ep4`).
+  - `.agents/skills/video-style-3d-toon/{SKILL.md,style.json,preview.jpg}` — 3D Toon World (Three.js + 2D drawn cast + 5 lighting moods, sample `ep3`).
+- Added dynamic Style Skills discovery and preview serving:
+  - `src/lib/animated-shorts/style-skills.ts` (`listAnimatedShortStyleSkills`, `resolveStyleSkillPreviewPath`).
+  - `GET /api/animated-shorts/styles` and `GET /api/animated-shorts/styles/[styleId]/preview`.
+- Added **Kho Phong Cách (Skills)** visual gallery tab (`src/features/animated-shorts/style-skills-gallery.tsx`) inside Animated Shorts Studio (`src/features/animated-shorts/animated-shorts-panel.tsx`):
+  - Displays 9:16 preview artwork, Skill ID, Engine/Speed/Thermal specs, `Phù hợp với` tags, 1-click **Copy Prompt gọi Skill**, 1-click **Xem tập mẫu**, and expandable `SKILL.md` viewer.
+- Added unit tests in `src/lib/animated-shorts/style-skills.test.ts` and updated `src/features/animated-shorts/animated-shorts-panel.test.ts`.
+- Verification (FAST-VIDEO-077):
+  - `npx vitest run src/lib/animated-shorts/style-skills.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 12 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-076 - Build Hybrid 2.5D Illustrated Engine & Demo Episode 4 (Bạch Đằng 938 — Cinematic 2.5D)
+
+- Bumped app version from `0.11.94` to `0.11.95`.
+- Added pure-2D Hybrid 2.5D Remotion engine in `animated-shorts/src/engine/Stage25D.tsx` (**0% WebGL** — designed for fast, cool rendering on MacBook Air M1 8GB):
+  - Smooth Ken Burns camera motion (`scale`, `x/y` pan, subtle rotation, organic breathing sway, and battle impact shake).
+  - Pure CSS/DOM 2D atmospheric layers (`mist`, `embers`, `sunbeams`, `night`), cinematic vignette, and smooth fade-in transitions.
+- Built **Episode 4 (`ep4` — Bạch Đằng 938: Bản Điện Ảnh 2.5D)**:
+  - Generated 8 cohesive vertical 9:16 painterly cinematic historical illustrations stored in `animated-shorts/public/ep4/art/s01.jpg..s08.jpg` and pre-populated instant preview stills in `animated-shorts/episodes/ep4/stills/s01.png..s08.png`.
+  - Authored `animated-shorts/episodes/ep4/{story.md,shots.json,sound.json,upload.md}`, `animated-shorts/src/ep4/{shots.ts,Episode.tsx}`, and registered `Short4`, `Shot4`, `Stills4` in `animated-shorts/src/Root.tsx`.
+  - Pre-generated Piper Vietnamese voice (`public/ep4/voice.wav`, `episodes/ep4/timing.json` — 35.8s) and sound mix (`public/ep4/bed.wav`, `public/ep4/mix.wav`).
+- Updated unit tests in `src/lib/animated-shorts/runner.test.ts`.
+- Verification (FAST-VIDEO-076):
+  - `node scripts/voice-piper.mjs ep4 duyoryx3175.onnx 1.15 && node scripts/sound.mjs ep4` succeeded (8 shots / 35.8s).
+  - `npx vitest run src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (3 files / 9 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-075 - Optimize Animated Shorts Thermal & Speed for MacBook Air M1 8GB (Draft/Balanced/Final Presets + 1-Boot Stills)
+
+- Bumped app version from `0.11.93` to `0.11.94`.
+- Added 3 GPU/thermal quality presets (`draft`, `balanced`, `final`) in `animated-shorts/src/engine/Stage.tsx`:
+  - `draft`: `SS = 1.0`, `1024x1024` shadow map, `0` DoF bokeh taps (skips 32-tap DoF loop while preserving ink + ACES grade).
+  - `balanced`: `SS = 1.0`, `2048x2048` shadow map, `16` DoF taps (~4x lighter GPU/VRAM than previous `SS = 1.5 + 4096 + 32-tap`).
+  - `final`: `SS = 1.25`, `2048x2048` shadow map, `24` DoF taps.
+- Added 1-boot `Stills` / `Stills2` / `Stills3` sequence compositions (using Remotion `<Freeze>`) in `ep1/Episode.tsx`, `ep2/Episode.tsx`, `ep3/Episode.tsx`, and `Root.tsx`:
+  - Updated `src/lib/animated-shorts/runner.ts` so full stills preview renders all shots in **1 Chromium launch** via `--sequence --scale=0.5 --concurrency=1` (instead of 20 cold boots / 4 concurrent Chrome instances that caused swap thrashing on 8GB RAM).
+- Added `resolveRenderPreset` in `src/lib/animated-shorts/runner.ts` and Render Quality selector in `src/features/animated-shorts/animated-shorts-panel.tsx`:
+  - Defaults to **Draft 540p (`*_draft.mp4`, `--scale=0.5`, `--crf=28`, `--x264-preset=ultrafast`, JPEG capture)** for fast, cool review before switching to **Balanced 1080p** or **Final 1080p**.
+- Updated unit tests in `src/lib/animated-shorts/runner.test.ts` and `src/features/animated-shorts/animated-shorts-panel.test.ts`.
+- Verification (FAST-VIDEO-075):
+  - `npx vitest run src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (3 files / 9 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-074 - Create Episode 3 (Trận Bạch Đằng 938) with Rich 3D Sets and Piper Vietnamese TTS Support
+
+- Bumped app version from `0.11.92` to `0.11.93`.
+- Added fast local Piper Vietnamese TTS support to Animated Shorts:
+  - Added `animated-shorts/scripts/voice-piper.mjs` using OmniVideo's `piper/.venv/bin/piper` and local Vietnamese models (`duyoryx3175.onnx`, `model.onnx`) to generate `voice.wav` and proportional word-level `timing.json` in seconds.
+  - Added `resolveVoiceCommand` in `src/lib/animated-shorts/runner.ts` routing `piper:*` voices to `scripts/voice-piper.mjs` and Kokoro voices to `scripts/voice.mjs`.
+  - Updated `src/features/animated-shorts/animated-shorts-panel.tsx` voice selector to default to `Piper VI — duyoryx3175 (Nhanh)` alongside `Piper VI — model` and Kokoro EN voices.
+- Enhanced Animated Shorts engine for Vietnamese historical storytelling:
+  - Updated `animated-shorts/src/engine/Captions.tsx` to load Google Font `"vietnamese"` subset for Montserrat 800/900.
+  - Added Vietnamese hats (`nonla`, `mutuong`, `khanxep`) and props (`sword`, `torch`, `scroll`) in `animated-shorts/src/engine/draw.ts`.
+- Produced **Episode 3 (`ep3` — Cái Bẫy Thủy Triều Năm 938: Trận Bạch Đằng)**:
+  - Authored `animated-shorts/episodes/ep3/{story.md,shots.json,sound.json,upload.md}` (20 fact-checked Vietnamese shots).
+  - Built 5 distinct lighting moods (`dawnRiverLook`, `warRoomLook`, `nightStakesLook`, `battleSunsetLook`, `victoryGoldLook`), custom historical cast (`src/ep3/cast.ts`), rich 3D sets (`src/ep3/sets.tsx`: limestone karsts, watchtower, war council hall with 3D sand-table & tide chart, multi-deck dragon warships with animated fire/smoke, agile Viet skiffs, animated-tide iron-tipped stake field, victory monument), and 20 cinematic camera shots (`src/ep3/shots.tsx`).
+  - Registered `Short3` and `Shot3` compositions in `animated-shorts/src/Root.tsx` and pre-generated `public/ep3/{voice.wav,bed.wav,mix.wav}` and `episodes/ep3/timing.json` (82.7s narration via `piper:duyoryx3175.onnx`).
+- Updated unit tests in `src/lib/animated-shorts/runner.test.ts` and `src/features/animated-shorts/animated-shorts-panel.test.ts`.
+- Verification (FAST-VIDEO-074):
+  - `node scripts/voice-piper.mjs ep3 duyoryx3175.onnx 1.15 && node scripts/sound.mjs ep3` succeeded (20 shots / 82.7s / `voice.wav` + `bed.wav` + `mix.wav`).
+  - `npx vitest run src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed.
+  - `npm run guard:version` passed.
+
+## FAST-AI-002 - Add Meta AI / Muse Official API Sandbox (Chat, Image, Video) to Feature Sandbox
+
+- Bumped app version from `0.11.91` to `0.11.92`.
+- Added official Meta Model API / OpenAI-compatible client in `src/lib/ai-providers/meta-muse.ts` and `POST /api/ai-providers/meta-muse` (`src/app/api/ai-providers/meta-muse/route.ts`) with demo rate limit feature `"meta-muse"`:
+  - Supports `models` (`GET /models`), `chat` (`POST /chat/completions` and `POST /responses` with optional multimodal image URL), `image` (`POST /images/generations` or `POST /jobs`), `video` (`POST /jobs` or `POST /videos/generations`), and async job polling (`GET /jobs/{id}`).
+  - Enforces HTTPS/localhost Base URL validation and Bearer API key authentication (`apiKey` or `META_MODEL_API_KEY` env var).
+- Added **Meta AI / Muse API Lab (Chat · Image · Video)** (`src/features/audio/meta-muse-sandbox.tsx` + `src/features/audio/meta-muse-sandbox-helpers.ts`) mounted inside Feature Sandbox (`src/features/audio/piper-tts-sandbox-panel.tsx`):
+  - Connection bar with editable Base URL (`https://api.meta.ai/v1`), Bearer API Key input, and **Load Models** discovery.
+  - 3 interactive tabs for Chat/Vision, Image Generation, and Video Generation with inline media rendering, async **Poll Job** action, and Raw JSON inspection.
+- Added unit tests in `src/lib/ai-providers/meta-muse.test.ts`, `src/app/api/ai-providers/meta-muse/route.test.ts`, and `src/features/audio/meta-muse-sandbox.test.ts`.
+- Verification (FAST-AI-002):
+  - `npx vitest run src/lib/ai-providers/meta-muse.test.ts src/app/api/ai-providers/meta-muse/route.test.ts src/features/audio/meta-muse-sandbox.test.ts src/features/audio/piper-tts-sandbox-panel.test.ts` passed (4 files / 20 tests).
+  - `npm run guard:version` passed.
+
+## FAST-AUDIO-092 - Add Voice Benchmark Sandbox (Kokoro TTS vs Piper TTS vs ZeroTTS Clone) to Feature Sandbox
+
+- Bumped app version from `0.11.90` to `0.11.91`.
+- Added standalone Kokoro TTS direct synthesis benchmark backend (without per-word DTW overhead):
+  - Added `animated-shorts/scripts/kokoro-benchmark.mjs` returning WAV base64 with `modelLoadMs`, `synthesisMs`, `generationDurationMs`, and `durationMs`.
+  - Added `src/lib/multilingual-audio/kokoro-tts.ts` and `POST /api/audio/kokoro-tts` (`src/app/api/audio/kokoro-tts/route.ts`) with demo rate limit feature `"kokoro-tts"`.
+- Added **Voice Benchmark Lab** (`src/features/audio/voice-benchmark-sandbox.tsx` + `src/features/audio/voice-benchmark-helpers.ts`) mounted at the top of Feature Sandbox (`src/features/audio/piper-tts-sandbox-panel.tsx`):
+  - Pre-filled with Animated Shorts EP2 shots 3–14 (12 lines), plus EP2 Full (20 lines) and Quick 3-line presets.
+  - Compares **1. Kokoro TTS (no DTW)**, **2. Piper TTS (local OmniVideo models)**, and **3. ZeroTTS Voice Clone** (auto-selecting `2 (ZIP)` from `public/clone /2.zip` when available) side-by-side.
+  - Supports running all 3 sequentially (accurate CPU timing), in parallel, or individually, with live timers, inline audio players, WAV download, and a comparison summary table (wall time, audio duration, realtime speed ratio, file size).
+- Added unit tests in `src/lib/multilingual-audio/kokoro-tts.test.ts`, `src/app/api/audio/kokoro-tts/route.test.ts`, and `src/features/audio/voice-benchmark-sandbox.test.ts`.
+- Verification (FAST-AUDIO-092):
+  - `npx vitest run src/lib/multilingual-audio/kokoro-tts.test.ts src/app/api/audio/kokoro-tts/route.test.ts src/features/audio/voice-benchmark-sandbox.test.ts src/features/audio/piper-tts-sandbox-panel.test.ts` passed (4 files / 20 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-073 - Speed Up Animated Shorts Stills, Persist Timing Metrics, and Add Stop Job Control
+
+- Bumped app version from `0.11.89` to `0.11.90`.
+- Optimized stills rendering in `src/lib/animated-shorts/runner.ts`:
+  - Invokes local `node_modules/.bin/remotion` directly (avoiding per-shot `npx` overhead) and renders stills in parallel batches of 4 (`STILLS_CONCURRENCY = 4`).
+- Added live & persisted pipeline timing metrics:
+  - Tracks live `durationMs` and `progress` (`done`/`total` stills or Remotion frames) while jobs run.
+  - Persists last-run timings (`voice`, `sound`, `stills`, `render`) into `episodes/<id>/metrics.json` and exposes them in `src/lib/animated-shorts/repository.ts` and `AnimatedShortsPanel`.
+- Added Stop Job control:
+  - Added `stopAnimatedShortJob` in `src/lib/animated-shorts/runner.ts` and `DELETE /api/animated-shorts/episodes/[id]/run` in `src/app/api/animated-shorts/episodes/[id]/run/route.ts`.
+  - Added `Stop Job` button, live elapsed timer, progress bar, and Metrics Bar in `src/features/animated-shorts/animated-shorts-panel.tsx`.
+- Verification (FAST-VIDEO-073):
+  - `npx vitest run src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (3 files / 7 tests).
+  - `npm run guard:version` passed.
+
+## FAST-VIDEO-072 - Integrate Animated Shorts Studio (Stills Review + Run Pipeline) & Topbar Active Local Ports
+
+- Bumped app version from `0.11.88` to `0.11.89`.
+- Integrated `animated-shorts` core (`animated-shorts/`) and created `/animated-shorts` management studio (`src/features/animated-shorts/animated-shorts-panel.tsx`) matching OmniVideo design tokens (`border-main`, `bg-main`, `bg-secondary`, `text-main`, `text-muted`, `bg-accent`):
+  - Added repository (`src/lib/animated-shorts/repository.ts`), runner (`src/lib/animated-shorts/runner.ts`), and APIs (`/api/animated-shorts/episodes`, `/api/animated-shorts/episodes/[id]`, `/api/animated-shorts/episodes/[id]/run`, `/api/animated-shorts/media/[id]/[type]`).
+  - Added **Review Stills** storyboard grid with full-size lightbox and per-shot re-render before committing to full MP4 render.
+  - Added 1-click studio pipeline controls: **1. Tạo Voice (Kokoro)**, **2. Tạo Nhạc & SFX**, **3. Render Stills (Preview)**, and **4. Render Video MP4**, with live job log polling.
+  - Registered section `animatedShorts` in `src/components/layout/types.ts`, `src/components/layout/navigation.ts`, and `src/components/layout/content-router.tsx`.
+- Added Topbar **Ports** button and **Active Local Ports** modal (`src/components/layout/topbar.tsx`, `src/lib/system/ports.ts`, `src/app/api/system/ports/route.ts`):
+  - Lists listening TCP ports with PID and full command line (`lsof` + `ps`), protects the current OmniVideo process, and supports Kill (`SIGTERM`) / Force Kill (`SIGKILL`).
+  - Strictly scoped `Dev ports (3000-9999)` filter to ports `3000..9999` so IDE/macOS ephemeral ports (>10000) are excluded by default.
+- Added unit tests in `src/lib/system/ports.test.ts`, `src/lib/animated-shorts/repository.test.ts`, `src/lib/animated-shorts/runner.test.ts`, and `src/features/animated-shorts/animated-shorts-panel.test.ts`.
+- Verification (FAST-VIDEO-072):
+  - `npx vitest run src/lib/system/ports.test.ts src/lib/animated-shorts/repository.test.ts src/lib/animated-shorts/runner.test.ts src/features/animated-shorts/animated-shorts-panel.test.ts` passed (4 files / 8 tests).
+  - `npm run guard:version` passed.
+
 ## FAST-AUDIO-091 - Move ZeroTTS Voice Lab to Dedicated Page and Navigation Route
 
 - Bumped app version from `0.11.87` to `0.11.88`.

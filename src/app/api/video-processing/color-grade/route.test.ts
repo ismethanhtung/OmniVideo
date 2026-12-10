@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildColorGradeFfmpegFilter } from "./route";
+import { buildColorGradeFfmpegFilter } from "@/lib/video-processing/color-grade";
 
 describe("Video Color Grade API Route", () => {
     it("builds standard eq filter with default parameters", () => {

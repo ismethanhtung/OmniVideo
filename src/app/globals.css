@@ -8,9 +8,23 @@ main[data-hide-section-header="true"] > section > header:first-child {
     --font-sans:
         var(--font-app-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
     --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+    --font-note: "Patrick Hand", ui-sans-serif, system-ui, sans-serif;
     --color-accent: #007aff;
     --color-secondary: var(--bg-secondary);
     --color-muted: var(--text-muted);
+
+    /* Doodle Studio Adaptive Theme Tokens */
+    --color-bg-base: var(--bg-base);
+    --color-bg-surface: var(--bg-surface);
+    --color-bg-card: var(--bg-card);
+    --color-brand-50: var(--brand-50);
+    --color-brand-100: var(--brand-100);
+    --color-brand-200: var(--brand-200);
+    --color-brand-300: var(--brand-300);
+    --color-brand-400: var(--brand-400);
+    --color-brand-500: var(--brand-500);
+    --color-brand-600: var(--brand-600);
+    --color-brand-700: var(--brand-700);
 }
 
 html[data-app-font="inter"] {
@@ -70,6 +84,24 @@ html[data-app-font="figtree"] {
     --success-border: #a7f3d0;
     --success-text: #047857;
     --success-hover-bg: #d1fae5;
+
+    /* Doodle Studio Token Bridge */
+    --bg-base: var(--bg-secondary);
+    --bg-surface: var(--bg-secondary);
+    --bg-card: var(--bg-main);
+    --text-primary: var(--text-main);
+    --border-primary: var(--border-color);
+    --border-secondary: var(--border-color);
+    --brand-50: #f0f6f3;
+    --brand-100: #e1ece7;
+    --brand-200: #c8d9d2;
+    --brand-300: #88bda4;
+    --brand-400: #659287;
+    --brand-500: #4b726b;
+    --brand-600: #395953;
+    --brand-700: #28403c;
+    --note-coral: #e07a5f;
+    --note-lime: #88b04b;
 }
 
 [data-theme="light-pastel-pink"] {

@@ -1,0 +1,12 @@
+{
+  "voice": {
+    "durationMs": 123531,
+    "updatedAt": "2026-12-09T09:41:47.631Z",
+    "detail": "EC2 GPU · zerotts:1.zip"
+  },
+  "render": {
+    "durationMs": 210021,
+    "updatedAt": "2026-12-10T08:20:19.053Z",
+    "detail": "Balanced 720p · 148.4 MB"
+  }
+}

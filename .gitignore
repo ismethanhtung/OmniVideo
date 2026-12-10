@@ -24,6 +24,10 @@
 # misc
 .DS_Store
 *.pem
+*.ses
+
+# python virtualenvs
+/.venv/
 
 # debug
 npm-debug.log*
@@ -47,3 +51,25 @@ piper/.venv/
 # python bytecode (src/lib/multilingual-audio/zerotts-runner.py is imported by tests)
 __pycache__/
 *.py[cod]
+
+# animated-shorts engine build/deps & heavy generated media
+animated-shorts/node_modules/
+animated-shorts/out/
+animated-shorts/public/
+animated-shorts/episodes/*/out/
+animated-shorts/episodes/*/stills/
+animated-shorts/episodes/*/preview/
+animated-shorts/episodes/*/qc/
+animated-shorts/episodes/*/*.mp4
+animated-shorts/episodes/*/*.png
+animated-shorts/episodes/*/*.jpg
+animated-shorts/episodes/*/*.wav
+animated-shorts/episodes/*/*.mp3
+animated-shorts/.claude/
+
+# local media outputs (never push heavy videos/music)
+public/video/
+public/musics/*.mp3
+public/musics/*.wav
+public/musics/*.m4a
+public/musics/*.ogg

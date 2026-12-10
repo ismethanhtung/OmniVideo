@@ -211,4 +211,68 @@ describe.skipIf(!pythonAvailable)("ZeroTTS runner model materialization", () => 
     expect(cached.resolved.startsWith(realpathSync(cacheDir))).toBe(true);
     expect(lstatSync(cached.resolved).isDirectory()).toBe(true);
   });
+
+  it("resolves ffmpeg and applies pitch-preserving 1.2x speed even when cwd is outside repo root", () => {
+    const tmpDir = makeTempDir("zerotts-speed-");
+    const speedScript = String.raw`
+import importlib.util, json, math, struct, sys, wave
+
+spec = importlib.util.spec_from_file_location("zerotts_runner", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(module)
+
+ffmpeg_bin, dyld_dir = module.resolve_ffmpeg_binary()
+assert ffmpeg_bin is not None, "Expected resolve_ffmpeg_binary() to locate ffmpeg"
+
+in_wav = sys.argv[2]
+out_wav = sys.argv[3]
+sr = 48000
+frames = sr * 3  # 3.00s @ 48kHz
+with wave.open(in_wav, "wb") as wf:
+    wf.setnchannels(1)
+    wf.setsampwidth(2)
+    wf.setframerate(sr)
+    samples = [int(12000 * math.sin(2 * math.pi * 220 * i / sr)) for i in range(frames)]
+    wf.writeframes(struct.pack("<" + "h" * len(samples), *samples))
+
+module.apply_audio_speed(in_wav, out_wav, 1.2)
+with wave.open(out_wav, "rb") as wf:
+    out_dur = wf.getnframes() / float(wf.getframerate())
+    out_sr = wf.getframerate()
+
+print(json.dumps({"ffmpeg": ffmpeg_bin, "outDur": round(out_dur, 3), "outSr": out_sr}))
+`;
+    const inWav = path.join(tmpDir, "in.wav");
+    const outWav = path.join(tmpDir, "out_12x.wav");
+    const stdout = execFileSync(pythonBin, ["-c", speedScript, runnerPath, inWav, outWav], {
+      cwd: tmpDir,
+      encoding: "utf8",
+    });
+    const parsed = JSON.parse(stdout.trim().split("\n").pop() as string) as {
+      ffmpeg: string;
+      outDur: number;
+      outSr: number;
+    };
+    expect(existsSync(parsed.ffmpeg)).toBe(true);
+    expect(parsed.outSr).toBe(48000);
+    // 3.0s scaled at 1.2x -> ~2.50s
+    expect(parsed.outDur).toBeGreaterThan(2.42);
+    expect(parsed.outDur).toBeLessThan(2.58);
+  });
+
+  it("rejects synthesize-shots when required CLI paths are missing", () => {
+    let failed = false;
+    try {
+      execFileSync(pythonBin, [runnerPath, "--action", "synthesize-shots"], {
+        encoding: "utf8",
+        stdio: "pipe",
+      });
+    } catch (err) {
+      failed = true;
+      const out = (err as { stdout?: string }).stdout ?? "";
+      expect(out).toContain("ZERO_TTS_EXECUTION_FAILED");
+    }
+    expect(failed).toBe(true);
+  });
 });

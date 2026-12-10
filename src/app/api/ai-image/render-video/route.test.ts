@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { requireWriteAccess } from "@/lib/access-control/route-guards";
 import { generateVoiceFromSegments } from "@/lib/multilingual-audio/piper-tts";
 
-import { POST, setAiImageRenderRouteTestHooks } from "./route";
+import { POST } from "./route";
+import { setAiImageRenderRouteTestHooks } from "./test-hooks";
 
 vi.mock("@/lib/access-control/route-guards", () => ({
     requireWriteAccess: vi.fn(() => null),

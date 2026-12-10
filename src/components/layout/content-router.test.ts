@@ -22,4 +22,12 @@ describe("ContentRouter layout experiment", () => {
     expect(source).toContain('className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-secondary/35 p-5"');
     expect(source).not.toContain('className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-secondary/35 p-3"');
   });
+
+  it("registers DoodleStudioPanel and DoodleAssetsPanel with full-viewport doodleStudio layout", () => {
+    expect(source).toContain('import { DoodleStudioPanel } from "@/features/doodle-studio/doodle-studio-panel"');
+    expect(source).toContain('import { DoodleAssetsPanel } from "@/features/doodle-studio/doodle-assets-panel"');
+    expect(source).toContain("doodleStudio: DoodleStudioPanel");
+    expect(source).toContain("doodleAssets: DoodleAssetsPanel");
+    expect(source).toContain('if (activeSection === "doodleStudio")');
+  });
 });

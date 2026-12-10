@@ -5,7 +5,8 @@ import {
     runVideoEditPipelineFromPath,
 } from "@/lib/video-processing/video-edit-pipeline";
 
-import { POST, setProbeVideoDimensionsFromPathForTest } from "./route";
+import { POST } from "./route";
+import { setProbeVideoDimensionsFromPathForTest } from "./test-hooks";
 
 vi.mock(
     "@/lib/video-processing/video-edit-pipeline",

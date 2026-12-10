@@ -19,6 +19,7 @@ import {
     ImagePlus,
     ListVideo,
     Mic2,
+    Music2,
     Film,
     RadioTower,
     Compass,
@@ -30,6 +31,8 @@ import {
     Briefcase,
     ToolCase,
     WandSparkles,
+    PenTool,
+    Shapes,
 } from "lucide-react";
 
 import type { AppSectionId, LeftbarNavGroup, LeftbarNavItem } from "./types";
@@ -117,6 +120,22 @@ export const LEFTBAR_NAV: LeftbarNavGroup[] = [
                 label: "Video Narrator",
                 description:
                     "Sử dụng AI Video Understanding (Gemini) để thuyết minh tiếng Việt, sinh giọng nói và render video.",
+            },
+            {
+                id: "animatedShorts",
+                icon: Clapperboard,
+                label: "Animated Shorts",
+                description:
+                    "Quản lý các tập phim hoạt hình 3D + 2D (nội dung, thoại, timing, voice và video MP4).",
+                badge: "New",
+            },
+            {
+                id: "musicStudio",
+                icon: Music2,
+                label: "Music Studio",
+                description:
+                    "Tạo kho nhạc nền điện ảnh & cổ phong không bản quyền (chạy Local hoặc EC2, lưu riêng vào public/musics/).",
+                badge: "New",
             },
             {
                 id: "zerottsVoiceLab",
@@ -238,6 +257,20 @@ export const LEFTBAR_NAV: LeftbarNavGroup[] = [
                 description:
                     "Lưu link, keyword, creator và nguồn video để khai thác thành nội dung (lưu trữ trong local storage).",
             },
+            {
+                id: "doodleStudio",
+                icon: PenTool,
+                label: "Doodle Studio",
+                description:
+                    "Sân khấu phim 3D toàn màn hình: lớp học, nhân vật 3D, công viên, xe cộ & cao ốc.",
+            },
+            {
+                id: "doodleAssets",
+                icon: Shapes,
+                label: "Doodle Assets",
+                description:
+                    "Kho toàn bộ các bộ nhân vật & widget vẽ tay được đánh số #1 → #6 để gọi nhanh.",
+            },
         ],
     },
 ];
@@ -279,6 +312,8 @@ const SECTION_SLUG_BY_ID: Record<AppSectionId, string> = {
     localUploadIntake: "local-upload-intake",
     chineseTranscription: "audio-transcript",
     videoNarrator: "video-narrator",
+    animatedShorts: "animated-shorts",
+    musicStudio: "music-studio",
     zerottsVoiceLab: "zerotts-voice-lab",
     aiImageStudio: "ai-image-studio",
     piperTtsSandbox: "piper-tts-sandbox",
@@ -286,6 +321,8 @@ const SECTION_SLUG_BY_ID: Record<AppSectionId, string> = {
     videoSplitter: "video-splitter",
     videoComposer: "video-composer",
     thumbnailStudio: "thumbnail-studio",
+    doodleStudio: "doodle-studio",
+    doodleAssets: "doodle-assets",
     storageProviders: "storage-providers",
     storageLibrary: "storage-library",
     socialAccounts: "social-accounts",
@@ -309,6 +346,8 @@ const LEGACY_SECTION_BY_CAMEL: Record<string, AppSectionId> = {
     localUploadIntake: "localUploadIntake",
     chineseTranscription: "chineseTranscription",
     videoNarrator: "videoNarrator",
+    animatedShorts: "animatedShorts",
+    musicStudio: "musicStudio",
     zerottsVoiceLab: "zerottsVoiceLab",
     aiImageStudio: "aiImageStudio",
     piperTtsSandbox: "piperTtsSandbox",
@@ -316,6 +355,8 @@ const LEGACY_SECTION_BY_CAMEL: Record<string, AppSectionId> = {
     videoSplitter: "videoSplitter",
     videoComposer: "videoComposer",
     thumbnailStudio: "thumbnailStudio",
+    doodleStudio: "doodleStudio",
+    doodleAssets: "doodleAssets",
     storageProviders: "storageProviders",
     storageLibrary: "storageLibrary",
     socialAccounts: "socialAccounts",
@@ -336,6 +377,7 @@ const SECTION_BY_SLUG = Object.entries(SECTION_SLUG_BY_ID).reduce(
         zerotts: "zerottsVoiceLab",
         "zero-tts": "zerottsVoiceLab",
         "zero-tts-lab": "zerottsVoiceLab",
+        "oil-test": "doodleStudio",
     } as Record<string, AppSectionId>,
 );
 

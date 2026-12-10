@@ -109,5 +109,12 @@ describe("Topbar background progress modal", () => {
         expect(source).toContain("X-OmniVideo-Remote-Vip-Token");
         expect(source).toContain("Saved in this browser.");
         expect(source).toContain("hasLoadedWorkerConfig");
+        expect(source).toContain("bash omnivideo-shorts-cpu-spot.sh");
+        expect(source).toContain("bash omnivideo-shorts-gpu-spot.sh");
+        expect(source).toContain("Copy lệnh");
+        expect(source).toContain("Destroy EC2");
+        expect(source).toContain('action: "terminate"');
+        expect(source).toContain("Tạo EC2");
+        expect(source).toContain('action: "launch"');
     });
 });

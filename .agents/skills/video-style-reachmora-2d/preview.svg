@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <rect width="800" height="450" fill="#182040"/>
+  <circle cx="660" cy="86" r="38" fill="#FFF6DC" stroke="#18161B" stroke-width="4"/>
+  <!-- Eiffel Silhouette -->
+  <path d="M 520 420 Q 555 310 578 95 L 602 95 Q 625 310 660 420 L 630 420 Q 612 365 590 365 Q 568 365 550 420 Z" fill="#475569" stroke="#18161B" stroke-width="4"/>
+  <!-- Warm Lamp Pool -->
+  <circle cx="290" cy="240" r="175" fill="#F2C14E" opacity="0.16"/>
+  <!-- Victor Puppet -->
+  <g transform="translate(275, 415) scale(0.72)">
+    <rect x="-64" y="-288" width="128" height="178" rx="44" fill="#3B4660" stroke="#18161B" stroke-width="6"/>
+    <polygon points="-24,-288 24,-288 0,-212" fill="#FFFFFF" stroke="#18161B" stroke-width="4.5"/>
+    <polygon points="-7,-276 7,-276 11,-222 0,-206 -11,-222" fill="#C8242C" stroke="#18161B" stroke-width="3.5"/>
+    <circle cx="0" cy="-366" r="86" fill="#F2C9A0" stroke="#18161B" stroke-width="6"/>
+    <circle cx="-8" cy="-376" r="8.5" fill="#18161B"/><circle cx="38" cy="-376" r="8.5" fill="#18161B"/>
+    <path d="M -12 -348 Q 2 -360 16 -350 Q 30 -360 44 -348 Q 28 -340 16 -346 Q 4 -340 -12 -348 Z" fill="#2B211E" stroke="#18161B" stroke-width="3.5"/>
+    <g transform="translate(0, -434) rotate(-4)">
+      <ellipse cx="0" cy="14" rx="112" ry="18" fill="#2B3245" stroke="#18161B" stroke-width="6"/>
+      <path d="M -68 12 L -52 -54 Q 0 -64 52 -54 L 68 12 Z" fill="#2B3245" stroke="#18161B" stroke-width="6"/>
+      <rect x="-64" y="-8" width="128" height="18" fill="#F2C14E" stroke="#18161B" stroke-width="4"/>
+    </g>
+  </g>
+  <!-- Rubber Stamp -->
+  <g transform="translate(565, 290) rotate(-11)">
+    <rect x="-135" y="-44" width="270" height="88" rx="12" fill="rgba(200,36,44,0.12)" stroke="#C8242C" stroke-width="7"/>
+    <text x="0" y="18" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="48" fill="#C8242C">SOLD x2</text>
+  </g>
+  <!-- Pop Label -->
+  <text x="235" y="76" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="38" fill="#B8F04A" stroke="#18161B" stroke-width="8" paint-order="stroke" transform="rotate(-5, 235, 76)">REACHMORA 2D</text>
+</svg>

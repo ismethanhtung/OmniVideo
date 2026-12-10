@@ -41,6 +41,8 @@ export type DemoFeature =
   | "transcript-translation"
   | "voice-generation"
   | "piper-tts"
+  | "kokoro-tts"
+  | "meta-muse"
   | "zerotts"
   | "video-dubbing"
   | "video-metadata"

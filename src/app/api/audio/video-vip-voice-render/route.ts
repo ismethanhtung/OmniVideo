@@ -25,6 +25,10 @@ import {
     type VideoVipVoiceRenderInput,
 } from "@/lib/multilingual-audio/video-vip-processing";
 import { buildWorkspaceMediaPayload } from "@/lib/workspace/server-artifacts";
+import {
+    listActiveAnimatedShortJobs,
+    stopAllAnimatedShortJobs,
+} from "@/lib/animated-shorts/runner";
 
 export const runtime = "nodejs";
 
@@ -645,11 +649,16 @@ function cancelWorkerJobs(input: { jobId?: string }) {
         });
         cancelledJobs.push(jobId);
     }
+    const stoppedShorts = stopAllAnimatedShortJobs().map((epId) => `shorts-${epId}`);
     const killedProcesses = killActivePiperChildProcesses();
     const killedSystemProcesses = killSystemWorkerProcesses({
         excludePids: killedProcesses.map((process) => process.pid),
     });
-    return { cancelledJobs, killedProcesses, killedSystemProcesses };
+    return {
+        cancelledJobs: [...cancelledJobs, ...stoppedShorts],
+        killedProcesses,
+        killedSystemProcesses,
+    };
 }
 
 export async function GET(request: Request) {
@@ -681,6 +690,20 @@ export async function GET(request: Request) {
         Promise.resolve(readTopSnapshot()),
     ]);
 
+    const animatedShortJobs = listActiveAnimatedShortJobs().map((job) => ({
+        id: `shorts-${job.episodeId}`,
+        status: "running" as const,
+        stage: (job.action === "voice" ? "voice" : "render") as "voice" | "render",
+        stageStartedAt: job.startedAt,
+        message: `Animated Shorts ${job.episodeId} (${job.action})${
+            job.progress
+                ? ` · ${job.progress.done}/${job.progress.total} ${job.progress.label ?? ""}`
+                : ""
+        }`,
+        startedAt: job.startedAt,
+        updatedAt: new Date().toISOString(),
+    }));
+
     return NextResponse.json({
         ok: true,
         service: "omnivideo-vip-voice-render",
@@ -688,11 +711,15 @@ export async function GET(request: Request) {
             sourceChunkUpload: true,
             sourceUploadReference: true,
             originalAudioStemUpload: true,
+            animatedShortsGpuRender: true,
         },
         data: {
-            jobs: Array.from(remoteVipWorkerJobs.values()).map((job) =>
-                serializeWorkerJob(job, { includeResult: false }),
-            ),
+            jobs: [
+                ...Array.from(remoteVipWorkerJobs.values()).map((job) =>
+                    serializeWorkerJob(job, { includeResult: false }),
+                ),
+                ...animatedShortJobs,
+            ],
             activeProcesses: listActivePiperChildProcesses(),
             systemProcesses: listSystemWorkerProcesses(),
             ec2,

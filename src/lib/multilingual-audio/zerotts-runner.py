@@ -209,6 +209,23 @@ def check_environment():
     return status
 
 
+def resolve_ffmpeg_binary():
+    """Locate a working ffmpeg executable regardless of current working directory."""
+    repo_root = Path(__file__).resolve().parents[3]
+    remotion_dir = repo_root / "animated-shorts" / "node_modules" / "@remotion" / "compositor-darwin-arm64"
+    candidates = [
+        (os.environ.get("FFMPEG_PATH", ""), None),
+        (str(repo_root / "node_modules" / "ffmpeg-static" / "ffmpeg"), None),
+        (os.path.join(os.getcwd(), "node_modules", "ffmpeg-static", "ffmpeg"), None),
+        (shutil.which("ffmpeg") or "", None),
+        (str(remotion_dir / "ffmpeg"), str(remotion_dir)),
+    ]
+    for bin_path, dyld_dir in candidates:
+        if bin_path and os.path.isfile(bin_path) and os.access(bin_path, os.X_OK):
+            return bin_path, dyld_dir
+    return None, None
+
+
 def apply_audio_speed(input_path, output_path, speed):
     """
     Apply pitch-preserving audio speed adjustment using FFmpeg atempo filter.
@@ -216,24 +233,17 @@ def apply_audio_speed(input_path, output_path, speed):
     """
     if abs(speed - 1.0) < 0.01:
         if os.path.abspath(input_path) != os.path.abspath(output_path):
-            import shutil
             shutil.copy2(input_path, output_path)
         return
 
-    import shutil
     import subprocess
 
-    ffmpeg_candidates = [
-        os.environ.get("FFMPEG_PATH", ""),
-        os.path.join(os.getcwd(), "node_modules", "ffmpeg-static", "ffmpeg"),
-        shutil.which("ffmpeg") or "",
-    ]
-    ffmpeg_bin = next((c for c in ffmpeg_candidates if c and os.path.isfile(c) and os.access(c, os.X_OK)), None)
+    ffmpeg_bin, dyld_dir = resolve_ffmpeg_binary()
 
     if not ffmpeg_bin:
-        if os.path.abspath(input_path) != os.path.abspath(output_path):
-            shutil.copy2(input_path, output_path)
-        return
+        raise RuntimeError(
+            "FFmpeg binary not found for pitch-preserving speed scaling (checked FFMPEG_PATH, node_modules/ffmpeg-static, PATH, and @remotion/compositor)."
+        )
 
     # Build chained atempo filter (atempo accepts values in [0.5, 2.0])
     filters = []
@@ -247,6 +257,11 @@ def apply_audio_speed(input_path, output_path, speed):
     filters.append(f"atempo={current:.4f}")
     filter_str = ",".join(filters)
 
+    env = os.environ.copy()
+    if dyld_dir:
+        existing_dyld = env.get("DYLD_LIBRARY_PATH", "")
+        env["DYLD_LIBRARY_PATH"] = f"{dyld_dir}:{existing_dyld}" if existing_dyld else dyld_dir
+
     cmd = [
         ffmpeg_bin,
         "-y",
@@ -255,7 +270,7 @@ def apply_audio_speed(input_path, output_path, speed):
         "-vn",
         output_path,
     ]
-    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, check=True)
 
 
 # ── Local model directory materialization ────────────────────────────────────
@@ -686,6 +701,200 @@ def synthesize_speech(
     }
 
 
+def synthesize_shots_batch(
+    shots_json_path,
+    output_wav_path,
+    timing_output_path,
+    voice="maichi",
+    voice_label=None,
+    model_id="zeroweight-ai/ZeroTTS",
+    speed=1.2,
+    normalize_vi=True,
+    temperature=0.8,
+    top_p=0.95,
+    cfg_scale=1.0,
+    audio_repetition_penalty=1.2,
+    seed=42,
+    sentence_silence=0.2,
+):
+    """
+    Batch-synthesize an entire episode's shots.json in ONE Python process (zero port 50123 needed!)
+    using 100% the EXACT SAME neural synthesis, chunking, concat_with_silence, save_audio, and
+    pitch-preserving FFmpeg atempo speed pipeline as /zerotts-voice-lab!
+    """
+    start_time = time.time()
+    shots = json.loads(Path(shots_json_path).read_text(encoding="utf-8"))
+    if not isinstance(shots, list) or len(shots) == 0:
+        raise ValueError("shots_json_path must contain a non-empty JSON array of shots.")
+
+    from zerotts.chunking import chunk_text, normalize_punctuation, clean_segment_punctuation
+    from zerotts.audio import concat_with_silence
+    import numpy as np
+
+    if seed is not None and int(seed) >= 0:
+        np.random.seed(int(seed))
+
+    tts = get_or_create_tts(model_id)
+    actual_voice = voice
+
+    if isinstance(voice, str) and (os.path.isfile(voice) or os.path.isdir(voice)):
+        voice_lower = voice.lower()
+        if voice_lower.endswith(".zip") or os.path.isdir(voice):
+            installed = tts.add_voices(voice)
+            if installed:
+                actual_voice = installed[0]
+            else:
+                raise ValueError(f"Không tìm thấy voice pack hợp lệ trong file {voice}.")
+        elif voice_lower.endswith(".npz"):
+            npz_data = np.load(voice)
+            emb = np.asarray(npz_data["voice_emb"], dtype=np.float32)
+            if emb.ndim == 2:
+                emb = emb[None, :, :]
+            actual_voice = emb
+
+    effective_cfg = max(0.5, float(cfg_scale))
+    sampling_kwargs = {
+        "voice": actual_voice,
+        "cfg_scale": effective_cfg,
+        "text_temperature": 1.0,
+        "text_topk": 50,
+        "audio_temperature": float(temperature),
+        "audio_topk": 25,
+        "audio_topp": float(top_p),
+        "audio_repetition_penalty": float(audio_repetition_penalty),
+    }
+
+    sample_rate = getattr(tts, "sample_rate", 48000)
+    gap = max(0.05, float(sentence_silence) if sentence_silence is not None else 0.2)
+    gap_samples = int(round(gap * sample_rate))
+
+    shot_audios = []
+    raw_shot_spans = []
+    raw_cursor_samples = 0
+
+    for idx, item in enumerate(shots):
+        shot_id = str(item.get("id") or f"s{idx + 1:02d}")
+        display_text = str(item.get("text") or "").strip()
+        speak_raw = str(item.get("say") or display_text).replace("_", " ").strip()
+        processed = normalize_vietnamese_text(speak_raw) if normalize_vi else speak_raw
+
+        # Reset seed offset deterministically from base seed=42 per shot or keep continuous Voice Lab stream:
+        # In /zerotts-voice-lab, np.random.seed(42) is set once at start of synthesis and flows continuously across sentences!
+        punct_norm = normalize_punctuation(processed)
+        raw_segs = chunk_text(punct_norm, max_chunk_sec=12.0)
+        segs = [clean_segment_punctuation(s) for s in raw_segs if clean_segment_punctuation(s).strip()]
+        if not segs:
+            segs = [processed]
+
+        if len(segs) == 1:
+            s_audio = tts.synthesize(segs[0], **sampling_kwargs)
+        else:
+            sub_chunks = [tts.synthesize(seg, **sampling_kwargs) for seg in segs]
+            s_audio = concat_with_silence(sub_chunks, gap, sample_rate)
+
+        n_samples = int(s_audio.shape[-1] if hasattr(s_audio, "shape") else len(s_audio))
+        shot_audios.append(s_audio)
+        raw_shot_spans.append({
+            "id": shot_id,
+            "text": display_text,
+            "start_samples": raw_cursor_samples,
+            "end_samples": raw_cursor_samples + n_samples,
+        })
+        raw_cursor_samples += n_samples
+        if idx < len(shots) - 1:
+            raw_cursor_samples += gap_samples
+
+    full_audio = shot_audios[0] if len(shot_audios) == 1 else concat_with_silence(shot_audios, gap, sample_rate)
+
+    os.makedirs(os.path.dirname(os.path.abspath(output_wav_path)), exist_ok=True)
+    raw_output_path = f"{output_wav_path}.raw.wav"
+    tts.save_audio(full_audio, raw_output_path)
+
+    if abs(float(speed) - 1.0) >= 0.01:
+        apply_audio_speed(raw_output_path, output_wav_path, float(speed))
+        if os.path.exists(raw_output_path):
+            os.remove(raw_output_path)
+    else:
+        if os.path.exists(output_wav_path):
+            os.remove(output_wav_path)
+        os.rename(raw_output_path, output_wav_path)
+
+    with wave.open(output_wav_path, "rb") as wf:
+        final_frames = wf.getnframes()
+        final_rate = wf.getframerate()
+    final_total_sec = float(final_frames) / float(final_rate)
+    raw_total_sec = max(0.001, float(raw_cursor_samples) / float(sample_rate))
+    time_scale = final_total_sec / raw_total_sec
+
+    timing_shots = []
+    for sp in raw_shot_spans:
+        s_start = sp["start_samples"] / float(sample_rate) * time_scale
+        s_end = sp["end_samples"] / float(sample_rate) * time_scale
+        s_dur = max(0.05, s_end - s_start)
+        words = [w for w in sp["text"].split() if w.strip()]
+        word_entries = []
+        if words:
+            weights = []
+            for w in words:
+                clean_w = re.sub(r"[^\w\s]", "", w)
+                weight = max(1, len(clean_w)) ** 0.85
+                if re.search(r"[,;:\-—]", w):
+                    weight += 2.2
+                elif re.search(r"[.!?…]$", w):
+                    weight += 3.0
+                weights.append(weight)
+            tot_w = sum(weights) or 1.0
+            cur = s_start
+            for j, w in enumerate(words):
+                wd = (weights[j] / tot_w) * s_dur
+                we = s_end if j == len(words) - 1 else cur + wd
+                word_entries.append({
+                    "w": w,
+                    "start": round(cur, 3),
+                    "end": round(max(cur + 0.04, we), 3),
+                })
+                cur = we
+        timing_shots.append({
+            "id": sp["id"],
+            "start": round(s_start, 3),
+            "end": round(s_end, 3),
+            "words": word_entries,
+        })
+
+    timing_payload = {
+        "voice": voice_label or f"zerotts:{os.path.basename(str(voice))}",
+        "voicePath": str(voice),
+        "speed": float(speed),
+        "seed": int(seed) if seed is not None else 42,
+        "cfgScale": effective_cfg,
+        "sentenceSilence": gap,
+        "normalizeVi": bool(normalize_vi),
+        "modelId": model_id,
+        "total": round(final_total_sec, 3),
+        "shots": timing_shots,
+    }
+    os.makedirs(os.path.dirname(os.path.abspath(timing_output_path)), exist_ok=True)
+    Path(timing_output_path).write_text(json.dumps(timing_payload, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    elapsed_ms = int((time.time() - start_time) * 1000)
+    return {
+        "ok": True,
+        "data": {
+            "outputWavPath": output_wav_path,
+            "timingOutputPath": timing_output_path,
+            "durationSec": round(final_total_sec, 3),
+            "sampleRate": final_rate,
+            "shotCount": len(timing_shots),
+            "generationDurationMs": elapsed_ms,
+            "voice": str(voice),
+            "speed": float(speed),
+            "seed": int(seed) if seed is not None else 42,
+            "cfgScale": effective_cfg,
+            "sentenceSilence": gap,
+        },
+    }
+
+
 def run_daemon_server(port=50123, model_id="zeroweight-ai/ZeroTTS", idle_timeout_sec=900):
     """
     Run an in-memory resident HTTP server for ZeroTTS.
@@ -799,8 +1008,11 @@ def run_daemon_server(port=50123, model_id="zeroweight-ai/ZeroTTS", idle_timeout
 
 def main():
     parser = argparse.ArgumentParser(description="ZeroTTS Runner for OmniVideo")
-    parser.add_argument("--action", choices=["synthesize", "list-voices", "check-env", "normalize-text", "server"], default="synthesize")
+    parser.add_argument("--action", choices=["synthesize", "synthesize-shots", "list-voices", "check-env", "normalize-text", "server"], default="synthesize")
     parser.add_argument("--text", type=str, default="")
+    parser.add_argument("--shots-json", type=str, default=None)
+    parser.add_argument("--timing-output", type=str, default=None)
+    parser.add_argument("--voice-label", type=str, default=None)
     parser.add_argument("--voice", type=str, default="maichi")
     parser.add_argument("--output", type=str, default=None)
     parser.add_argument("--model-id", type=str, default="zeroweight-ai/ZeroTTS")
@@ -836,6 +1048,28 @@ def main():
         if args.action == "normalize-text":
             normalized = normalize_vietnamese_text(args.text)
             result = {"ok": True, "data": {"raw": args.text, "normalized": normalized}}
+            print(json.dumps(result, ensure_ascii=False))
+            return
+
+        if args.action == "synthesize-shots":
+            if not args.shots_json or not args.output or not args.timing_output:
+                raise ValueError("Missing required --shots-json, --output, or --timing-output for synthesize-shots.")
+            result = synthesize_shots_batch(
+                shots_json_path=args.shots_json,
+                output_wav_path=args.output,
+                timing_output_path=args.timing_output,
+                voice=args.voice,
+                voice_label=args.voice_label,
+                model_id=args.model_id,
+                speed=args.speed,
+                normalize_vi=args.normalize_vi,
+                temperature=args.temperature,
+                top_p=args.top_p,
+                cfg_scale=args.cfg_scale,
+                audio_repetition_penalty=args.audio_repetition_penalty,
+                seed=args.seed,
+                sentence_silence=args.sentence_silence,
+            )
             print(json.dumps(result, ensure_ascii=False))
             return
 

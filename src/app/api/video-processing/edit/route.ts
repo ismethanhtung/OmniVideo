@@ -23,23 +23,12 @@ import {
     buildWorkspaceMediaPayload,
     getWorkspaceServerArtifact,
 } from "@/lib/workspace/server-artifacts";
+import {
+    getProbeVideoDimensionsFromPathForTest,
+    type VideoDimensions,
+} from "./test-hooks";
 
 export const runtime = "nodejs";
-
-type VideoDimensions = {
-    width: number;
-    height: number;
-};
-
-let probeVideoDimensionsFromPathForTest:
-    | ((inputPath: string) => Promise<VideoDimensions | null>)
-    | null = null;
-
-export function setProbeVideoDimensionsFromPathForTest(
-    probeFn: ((inputPath: string) => Promise<VideoDimensions | null>) | null,
-) {
-    probeVideoDimensionsFromPathForTest = probeFn;
-}
 
 function readFormValue(formData: FormData, key: string) {
     const value = formData.get(key);
@@ -348,8 +337,9 @@ function parseVideoDimensionsFromFfmpegLog(stderr: string) {
 }
 
 async function probeVideoDimensionsFromPath(inputPath: string) {
-    if (probeVideoDimensionsFromPathForTest) {
-        return await probeVideoDimensionsFromPathForTest(inputPath);
+    const testProbe = getProbeVideoDimensionsFromPathForTest();
+    if (testProbe) {
+        return await testProbe(inputPath);
     }
 
     return await new Promise<VideoDimensions | null>((resolve) => {

@@ -11,7 +11,9 @@ import {
 } from "react";
 import {
     AlertTriangle,
+    Check,
     CheckCircle2,
+    Copy,
     FastForward,
     Moon,
     Gauge,
@@ -23,6 +25,8 @@ import {
     Rocket,
     Server,
     Sun,
+    Terminal,
+    Trash2,
     X,
 } from "lucide-react";
 
@@ -74,6 +78,7 @@ export function Topbar({
     const [showProgress, setShowProgress] = useState(false);
     const [showServerStatus, setShowServerStatus] = useState(false);
     const [showSystemSnapshot, setShowSystemSnapshot] = useState(false);
+    const [showPortsModal, setShowPortsModal] = useState(false);
     const [showOwnerAccess, setShowOwnerAccess] = useState(false);
     const [appAccess, setAppAccess] = useState<AppAccessState | null>(null);
     const [quickCapture, setQuickCapture] = useState("");
@@ -309,6 +314,14 @@ export function Topbar({
                 </button>
                 <button
                     type="button"
+                    onClick={() => setShowPortsModal(true)}
+                    className="inline-flex shrink-0 items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary"
+                    aria-label="Open active ports"
+                >
+                    Ports
+                </button>
+                <button
+                    type="button"
                     onClick={onRefreshView}
                     className="inline-flex shrink-0 items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary"
                 >
@@ -365,6 +378,9 @@ export function Topbar({
                 <SystemSnapshotModal
                     onClose={() => setShowSystemSnapshot(false)}
                 />
+            ) : null}
+            {showPortsModal ? (
+                <PortsModal onClose={() => setShowPortsModal(false)} />
             ) : null}
             {showOwnerAccess ? (
                 <OwnerAccessModal
@@ -614,6 +630,293 @@ function ServerStatusModal({ onClose }: { onClose: () => void }) {
     const [workerEndpoint, setWorkerEndpoint] = useState("");
     const [workerToken, setWorkerToken] = useState("");
     const [hasLoadedWorkerConfig, setHasLoadedWorkerConfig] = useState(false);
+    const [copiedGpuCmd, setCopiedGpuCmd] = useState(false);
+    const [destroyingEc2, setDestroyingEc2] = useState(false);
+    const [destroyNotice, setDestroyNotice] = useState<string | null>(null);
+    const [launchMode, setLaunchMode] = useState<"cpu" | "gpu">("cpu");
+    const [selectedInstanceType, setSelectedInstanceType] =
+        useState<string>("c8g.2xlarge");
+    const [spotPricesLoading, setSpotPricesLoading] = useState(false);
+    const [spotPricesOpen, setSpotPricesOpen] = useState(false);
+    const [spotFilter, setSpotFilter] = useState<"runnable" | "gpu" | "all">(
+        "runnable",
+    );
+    const [spotSearch, setSpotSearch] = useState("");
+    const [spotPrices, setSpotPrices] = useState<
+        Array<{
+            instanceType: string;
+            spotPriceUsd: number | null;
+            availabilityZone: string | null;
+            vcpu: number | null;
+            memoryGiB: number | null;
+            arch: string | null;
+            gpu: string | null;
+            gpuMemoryGiB: number | null;
+            canRunNow: boolean;
+            quotaNote: string;
+        }>
+    >([]);
+    const [launchState, setLaunchState] = useState<{
+        status: "idle" | "running" | "success" | "error";
+        script: string;
+        workerUrl: string | null;
+        instanceId: string | null;
+        logs: string[];
+        error: string | null;
+    } | null>(null);
+    const [awsInstances, setAwsInstances] = useState<
+        Array<{
+            instanceId: string;
+            name: string;
+            instanceType: string;
+            state: string;
+            publicIp: string | null;
+            availabilityZone: string | null;
+            launchTime: string | null;
+            region: string;
+        }>
+    >([]);
+    const [awsInstancesLoading, setAwsInstancesLoading] = useState(false);
+
+    const fetchAwsInstances = useCallback(async () => {
+        setAwsInstancesLoading(true);
+        try {
+            const res = await fetch(
+                "/api/audio/remote-vip-worker?listEc2=1&region=ap-east-1",
+                { cache: "no-store" },
+            );
+            const payload = (await res.json().catch(() => null)) as {
+                ok?: boolean;
+                instances?: Array<{
+                    instanceId: string;
+                    name: string;
+                    instanceType: string;
+                    state: string;
+                    publicIp: string | null;
+                    availabilityZone: string | null;
+                    launchTime: string | null;
+                    region: string;
+                }>;
+            } | null;
+            if (res.ok && payload?.ok && Array.isArray(payload.instances)) {
+                setAwsInstances(payload.instances);
+            }
+        } catch {
+            // ignore if AWS CLI is unavailable
+        } finally {
+            setAwsInstancesLoading(false);
+        }
+    }, []);
+
+    const CPU_SPOT_LAUNCH_CMD = "bash omnivideo-shorts-cpu-spot.sh";
+    const GPU_SPOT_LAUNCH_CMD = "bash omnivideo-shorts-gpu-spot.sh";
+
+    const handleCopyLaunchCmd = useCallback(async (cmd: string) => {
+        try {
+            await navigator.clipboard.writeText(cmd);
+            setCopiedGpuCmd(true);
+            window.setTimeout(() => setCopiedGpuCmd(false), 1800);
+        } catch {
+            setCopiedGpuCmd(false);
+        }
+    }, []);
+
+    const fetchSpotPrices = useCallback(async () => {
+        setSpotPricesOpen(true);
+        setSpotPricesLoading(true);
+        setError(null);
+        try {
+            const res = await fetch(
+                "/api/audio/remote-vip-worker?spotPrices=1&region=ap-east-1",
+                { cache: "no-store" },
+            );
+            const payload = (await res.json().catch(() => null)) as {
+                ok?: boolean;
+                items?: Array<{
+                    instanceType: string;
+                    spotPriceUsd: number | null;
+                    availabilityZone: string | null;
+                    vcpu: number | null;
+                    memoryGiB: number | null;
+                    arch: string | null;
+                    gpu: string | null;
+                    gpuMemoryGiB: number | null;
+                    canRunNow: boolean;
+                    quotaNote: string;
+                }>;
+                error?: string;
+            } | null;
+            if (!res.ok || !payload?.ok) {
+                throw new Error(
+                    payload?.error || "Không thể lấy bảng giá EC2 Spot từ AWS.",
+                );
+            }
+            setSpotPrices(payload.items ?? []);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Lỗi khi tải giá EC2 Spot từ AWS.",
+            );
+        } finally {
+            setSpotPricesLoading(false);
+        }
+    }, []);
+
+    const launchEc2 = useCallback(async () => {
+        setError(null);
+        setDestroyNotice(null);
+        try {
+            const res = await fetch("/api/audio/remote-vip-worker", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "launch",
+                    mode: launchMode,
+                    instanceType: selectedInstanceType,
+                }),
+            });
+            const payload = (await res.json().catch(() => null)) as {
+                ok?: boolean;
+                launch?: {
+                    status: "idle" | "running" | "success" | "error";
+                    script: string;
+                    workerUrl: string | null;
+                    instanceId: string | null;
+                    logs: string[];
+                    error: string | null;
+                };
+                error?: string;
+            } | null;
+            if (!res.ok || !payload?.ok) {
+                throw new Error(
+                    payload?.error || `Không thể khởi tạo EC2 (HTTP ${res.status}).`,
+                );
+            }
+            if (payload.launch) {
+                setLaunchState(payload.launch);
+            }
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Không thể tạo EC2 mới.",
+            );
+        }
+    }, [launchMode, selectedInstanceType]);
+
+    useEffect(() => {
+        let cancelled = false;
+        let autoAppliedUrl = "";
+        const pollLaunch = async () => {
+            try {
+                const res = await fetch(
+                    "/api/audio/remote-vip-worker?launchStatus=1",
+                    { cache: "no-store" },
+                );
+                const payload = (await res.json().catch(() => null)) as {
+                    ok?: boolean;
+                    launch?: {
+                        status: "idle" | "running" | "success" | "error";
+                        script: string;
+                        workerUrl: string | null;
+                        instanceId: string | null;
+                        logs: string[];
+                        error: string | null;
+                    };
+                } | null;
+                if (cancelled || !payload?.ok || !payload.launch) return;
+                if (payload.launch.status !== "idle") {
+                    setLaunchState(payload.launch);
+                }
+                if (
+                    payload.launch.status === "success" &&
+                    payload.launch.workerUrl &&
+                    autoAppliedUrl !== payload.launch.workerUrl
+                ) {
+                    autoAppliedUrl = payload.launch.workerUrl;
+                    setWorkerEndpoint(payload.launch.workerUrl);
+                    setWorkerToken("");
+                    setAutoRefreshPaused(false);
+                    setDestroyNotice(
+                        `Đã tạo xong EC2 (${payload.launch.instanceId ?? "Spot"}) và tự điền URL: ${payload.launch.workerUrl}`,
+                    );
+                    void fetchAwsInstances();
+                } else if (payload.launch.status === "error") {
+                    void fetchAwsInstances();
+                }
+            } catch {
+                // ignore transient launch polling errors
+            }
+        };
+        void pollLaunch();
+        const interval = window.setInterval(() => {
+            if (launchState?.status === "running") {
+                void pollLaunch();
+            }
+        }, 2500);
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+        };
+    }, [fetchAwsInstances, launchState?.status]);
+
+    const destroyEc2 = useCallback(
+        async (instanceId: string, region?: string) => {
+            const targetRegion = region?.trim() || "ap-east-1";
+            const confirmed = window.confirm(
+                `Xóa vĩnh viễn máy EC2 ${instanceId} (${targetRegion}) để dừng tính tiền ngay?\n\nMọi job đang chạy trên EC2 này sẽ dừng ngay lập tức.`,
+            );
+            if (!confirmed) return;
+
+            setDestroyingEc2(true);
+            setError(null);
+            setDestroyNotice(null);
+            try {
+                const res = await fetch("/api/audio/remote-vip-worker", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action: "terminate",
+                        instanceId,
+                        region: targetRegion,
+                    }),
+                });
+                const payload = (await res.json().catch(() => null)) as {
+                    ok?: boolean;
+                    state?: string;
+                    error?: string;
+                } | null;
+                if (!res.ok || !payload?.ok) {
+                    throw new Error(
+                        payload?.error ||
+                            `Không thể xóa EC2 ${instanceId} (HTTP ${res.status}).`,
+                    );
+                }
+                setAutoRefreshPaused(true);
+                setDestroyNotice(
+                    `Đã gửi lệnh xóa EC2 ${instanceId} (${targetRegion} → ${payload.state ?? "shutting-down"}). AWS sẽ dừng tính tiền ngay!`,
+                );
+                setAwsInstances((prev) =>
+                    prev.filter((item) => item.instanceId !== instanceId),
+                );
+                window.setTimeout(() => {
+                    void fetchAwsInstances();
+                }, 2000);
+            } catch (err) {
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : "Không thể gửi lệnh xóa EC2.",
+                );
+            } finally {
+                setDestroyingEc2(false);
+            }
+        },
+        [fetchAwsInstances],
+    );
+
+    useEffect(() => {
+        void fetchAwsInstances();
+    }, [fetchAwsInstances]);
 
     useEffect(() => {
         const config = readRemoteVipWorkerBrowserConfig();
@@ -778,10 +1081,71 @@ function ServerStatusModal({ onClose }: { onClose: () => void }) {
                             ? ` · Updated ${formatProgressTime(lastLoadedAt)}`
                             : ""}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="inline-flex items-center border border-emerald-600/50 bg-emerald-600/10">
+                            <select
+                                value={selectedInstanceType}
+                                onChange={(e) => {
+                                    const next = e.target.value;
+                                    setSelectedInstanceType(next);
+                                    setLaunchMode(
+                                        /^(g4dn|g5|g6)\./.test(next)
+                                            ? "gpu"
+                                            : "cpu",
+                                    );
+                                }}
+                                disabled={launchState?.status === "running"}
+                                aria-label="Loại máy EC2 Spot"
+                                className="bg-transparent px-2 py-1 text-[11px] font-semibold text-emerald-800 focus:outline-none disabled:opacity-50"
+                            >
+                                {![
+                                    "c8g.xlarge",
+                                    "c8g.2xlarge",
+                                    "c8g.4xlarge",
+                                    "c7g.2xlarge",
+                                    "g4dn.xlarge",
+                                    "g5.xlarge",
+                                ].includes(selectedInstanceType) ? (
+                                    <option value={selectedInstanceType}>
+                                        {selectedInstanceType}
+                                    </option>
+                                ) : null}
+                                <option value="c8g.xlarge">c8g.xlarge (4 vCPU)</option>
+                                <option value="c8g.2xlarge">c8g.2xlarge (8 vCPU)</option>
+                                <option value="c8g.4xlarge">c8g.4xlarge (16 vCPU)</option>
+                                <option value="c7g.2xlarge">c7g.2xlarge (8 vCPU)</option>
+                                <option value="g4dn.xlarge">g4dn.xlarge (T4 GPU)</option>
+                                <option value="g5.xlarge">g5.xlarge (A10G GPU)</option>
+                            </select>
+                            <button
+                                type="button"
+                                onClick={() => void launchEc2()}
+                                disabled={launchState?.status === "running"}
+                                className="inline-flex items-center gap-1 border-l border-emerald-600/40 bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                title="Chạy script tạo EC2 Spot mới và tự điền Worker URL khi sẵn sàng"
+                            >
+                                <Rocket className="h-3.5 w-3.5" />
+                                {launchState?.status === "running"
+                                    ? "Đang tạo EC2..."
+                                    : "Tạo EC2"}
+                            </button>
+                        </div>
                         <button
                             type="button"
-                            onClick={() => void load()}
+                            onClick={() => void fetchSpotPrices()}
+                            disabled={spotPricesLoading}
+                            className="inline-flex items-center gap-1 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main hover:bg-secondary disabled:opacity-50"
+                            title="Lấy giá Spot thực tế và thông số vCPU/RAM/GPU trực tiếp từ AWS Hong Kong"
+                        >
+                            <Gauge className="h-3.5 w-3.5" />
+                            {spotPricesLoading ? "Đang tải giá..." : "Giá AWS Spot"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                void load();
+                                void fetchAwsInstances();
+                            }}
                             disabled={loading}
                             className="inline-flex items-center gap-1 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main hover:bg-secondary disabled:opacity-50"
                         >
@@ -806,6 +1170,34 @@ function ServerStatusModal({ onClose }: { onClose: () => void }) {
                             <X className="h-3.5 w-3.5" />
                             {killing ? "Killing..." : "Kill active"}
                         </button>
+                        {(() => {
+                            const targetId =
+                                ec2?.instanceId ||
+                                awsInstances[0]?.instanceId ||
+                                launchState?.instanceId ||
+                                null;
+                            const targetRegion =
+                                ec2?.region ||
+                                awsInstances[0]?.region ||
+                                "ap-east-1";
+                            if (!targetId) return null;
+                            return (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        void destroyEc2(targetId, targetRegion)
+                                    }
+                                    disabled={destroyingEc2}
+                                    className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                                    title={`Terminate EC2 ${targetId} (${targetRegion}) ngay lập tức để dừng tính tiền`}
+                                >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    {destroyingEc2
+                                        ? "Destroying..."
+                                        : "Destroy EC2"}
+                                </button>
+                            );
+                        })()}
                     </div>
                 </div>
 
@@ -826,7 +1218,7 @@ function ServerStatusModal({ onClose }: { onClose: () => void }) {
                     </label>
                     <label className="block">
                         <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wide text-muted">
-                            Worker token
+                            Worker token (optional)
                         </span>
                         <input
                             type="password"
@@ -834,7 +1226,7 @@ function ServerStatusModal({ onClose }: { onClose: () => void }) {
                             onChange={(event) =>
                                 setWorkerToken(event.target.value)
                             }
-                            placeholder="Paste worker token"
+                            placeholder="Không bắt buộc (để trống nếu dùng GPU Spot)"
                             className="h-8 w-full border border-main bg-secondary/35 px-2.5 font-mono text-[11px] text-main placeholder:text-muted/60 focus:border-accent/40 focus:outline-none focus:ring-1 focus:ring-accent/25"
                         />
                     </label>
@@ -842,8 +1234,331 @@ function ServerStatusModal({ onClose }: { onClose: () => void }) {
                         Saved in this browser. If empty, the app falls back to
                         Vercel/server environment variables.
                     </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border border-main bg-secondary/35 px-2.5 py-2 lg:col-span-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <Terminal className="h-3.5 w-3.5 shrink-0 text-muted" />
+                            <div className="min-w-0">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">
+                                    Lệnh tạo EC2 Spot chạy ngay (c8g.2xlarge ·
+                                    8 vCPU · Không cần duyệt GPU &amp; không cần
+                                    token)
+                                </span>
+                                <code className="block truncate font-mono text-[11px] font-semibold text-main select-all">
+                                    {CPU_SPOT_LAUNCH_CMD}
+                                </code>
+                                <span className="mt-0.5 block font-mono text-[10px] text-muted">
+                                    GPU khi AWS duyệt: {GPU_SPOT_LAUNCH_CMD}
+                                </span>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                void handleCopyLaunchCmd(CPU_SPOT_LAUNCH_CMD)
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary"
+                        >
+                            {copiedGpuCmd ? (
+                                <>
+                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                    Đã copy
+                                </>
+                            ) : (
+                                <>
+                                    <Copy className="h-3.5 w-3.5" />
+                                    Copy lệnh
+                                </>
+                            )}
+                        </button>
+                    </div>
                 </div>
 
+                {spotPricesOpen ? (
+                    <div className="border-b border-main bg-secondary/20 px-4 py-2.5">
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-main">
+                            <span>
+                                Toàn bộ giá EC2 Spot trực tiếp từ AWS Hong Kong
+                                ({spotPrices.length} loại máy)
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {(
+                                    [
+                                        {
+                                            id: "runnable",
+                                            label: `Chạy được ngay (${spotPrices.filter((r) => r.canRunNow).length})`,
+                                        },
+                                        {
+                                            id: "gpu",
+                                            label: `Có GPU (${spotPrices.filter((r) => Boolean(r.gpu)).length})`,
+                                        },
+                                        {
+                                            id: "all",
+                                            label: `Tất cả (${spotPrices.length})`,
+                                        },
+                                    ] as const
+                                ).map((tab) => (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setSpotFilter(tab.id)}
+                                        className={`border px-2 py-0.5 text-[10px] font-semibold ${
+                                            spotFilter === tab.id
+                                                ? "border-accent bg-accent text-white"
+                                                : "border-main bg-main text-muted hover:text-main"
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                                <input
+                                    type="text"
+                                    value={spotSearch}
+                                    onChange={(e) =>
+                                        setSpotSearch(e.target.value)
+                                    }
+                                    placeholder="Lọc (c8g, g4dn, T4...)"
+                                    className="h-6 w-32 border border-main bg-main px-2 font-mono text-[10px] text-main focus:border-accent focus:outline-none"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setSpotPricesOpen(false)}
+                                    className="text-[10px] text-muted hover:text-main"
+                                >
+                                    Đóng
+                                </button>
+                            </div>
+                        </div>
+                        {spotPricesLoading ? (
+                            <p className="text-[11px] text-muted">
+                                Đang truy vấn toàn bộ AWS EC2 Spot Price History,
+                                thông số GPU/RAM &amp; Service Quota của bạn...
+                            </p>
+                        ) : spotPrices.length > 0 ? (
+                            <div className="max-h-56 overflow-y-auto border border-main bg-main">
+                                <table className="w-full text-left font-mono text-[10px]">
+                                    <thead className="sticky top-0 border-b border-main bg-secondary text-muted">
+                                        <tr>
+                                            <th className="px-2 py-1">Loại máy</th>
+                                            <th className="px-2 py-1">Giá Spot/h</th>
+                                            <th className="px-2 py-1">vCPU / RAM</th>
+                                            <th className="px-2 py-1">GPU / Arch</th>
+                                            <th className="px-2 py-1">Trạng thái Quota</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-main">
+                                        {spotPrices
+                                            .filter((row) => {
+                                                if (
+                                                    spotFilter === "runnable" &&
+                                                    !row.canRunNow
+                                                ) {
+                                                    return false;
+                                                }
+                                                if (
+                                                    spotFilter === "gpu" &&
+                                                    !row.gpu
+                                                ) {
+                                                    return false;
+                                                }
+                                                const q = spotSearch
+                                                    .trim()
+                                                    .toLowerCase();
+                                                if (!q) return true;
+                                                return (
+                                                    row.instanceType
+                                                        .toLowerCase()
+                                                        .includes(q) ||
+                                                    (row.gpu ?? "")
+                                                        .toLowerCase()
+                                                        .includes(q) ||
+                                                    (row.arch ?? "")
+                                                        .toLowerCase()
+                                                        .includes(q)
+                                                );
+                                            })
+                                            .map((row) => (
+                                                <tr
+                                                    key={row.instanceType}
+                                                    onClick={() => {
+                                                        setSelectedInstanceType(
+                                                            row.instanceType,
+                                                        );
+                                                        setLaunchMode(
+                                                            row.gpu ||
+                                                                /^(g4dn|g5|g6)\./.test(
+                                                                    row.instanceType,
+                                                                )
+                                                                ? "gpu"
+                                                                : "cpu",
+                                                        );
+                                                    }}
+                                                    className={`cursor-pointer transition-colors hover:bg-secondary/50 ${
+                                                        selectedInstanceType ===
+                                                        row.instanceType
+                                                            ? "bg-emerald-500/15 font-semibold"
+                                                            : ""
+                                                    }`}
+                                                >
+                                                    <td className="px-2 py-1 text-main">
+                                                        {row.instanceType}
+                                                    </td>
+                                                    <td className="px-2 py-1 text-emerald-700">
+                                                        {row.spotPriceUsd !==
+                                                        null
+                                                            ? `$${row.spotPriceUsd.toFixed(4)}`
+                                                            : "N/A"}
+                                                    </td>
+                                                    <td className="px-2 py-1 text-main">
+                                                        {row.vcpu ?? "?"} vCPU ·{" "}
+                                                        {row.memoryGiB ?? "?"}{" "}
+                                                        GiB
+                                                    </td>
+                                                    <td className="px-2 py-1 text-muted">
+                                                        {row.gpu
+                                                            ? `${row.gpu}${row.gpuMemoryGiB ? ` (${row.gpuMemoryGiB}GB VRAM)` : ""}`
+                                                            : (row.arch ?? "—")}
+                                                    </td>
+                                                    <td
+                                                        className={`px-2 py-1 font-sans ${
+                                                            row.canRunNow
+                                                                ? "text-emerald-700"
+                                                                : "text-muted"
+                                                        }`}
+                                                    >
+                                                        {row.quotaNote}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <p className="text-[11px] text-muted">
+                                Không có dữ liệu giá Spot.
+                            </p>
+                        )}
+                    </div>
+                ) : null}
+                {awsInstances.length > 0 ? (
+                    <div className="border-b border-main bg-amber-500/5 px-4 py-2">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-main">
+                                EC2 OmniVideo đang chạy trên AWS (
+                                {awsInstances.length} máy)
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => void fetchAwsInstances()}
+                                disabled={awsInstancesLoading}
+                                className="text-[10px] font-semibold text-muted hover:text-main"
+                            >
+                                {awsInstancesLoading
+                                    ? "Đang quét AWS..."
+                                    : "Quét lại AWS"}
+                            </button>
+                        </div>
+                        <div className="space-y-1.5">
+                            {awsInstances.map((inst) => (
+                                <div
+                                    key={inst.instanceId}
+                                    className="flex flex-wrap items-center justify-between gap-2 border border-main bg-main px-2.5 py-1.5 text-[11px]"
+                                >
+                                    <div className="flex flex-wrap items-center gap-2 font-mono">
+                                        <span className="font-semibold text-main">
+                                            {inst.instanceId}
+                                        </span>
+                                        <span className="border border-main bg-secondary/40 px-1.5 py-0.5 text-[10px] text-main">
+                                            {inst.instanceType}
+                                        </span>
+                                        <span
+                                            className={`px-1.5 py-0.5 text-[10px] font-semibold ${
+                                                inst.state === "running"
+                                                    ? "bg-emerald-500/15 text-emerald-700"
+                                                    : "bg-amber-500/15 text-amber-700"
+                                            }`}
+                                        >
+                                            {inst.state}
+                                        </span>
+                                        {inst.publicIp ? (
+                                            <span className="text-muted">
+                                                {inst.publicIp}
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                        {inst.publicIp ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setWorkerEndpoint(
+                                                        `http://${inst.publicIp}:8787`,
+                                                    );
+                                                    setWorkerToken("");
+                                                    setAutoRefreshPaused(false);
+                                                }}
+                                                className="border border-main bg-main px-2 py-0.5 text-[10px] font-semibold text-main hover:bg-secondary"
+                                            >
+                                                Dùng IP này
+                                            </button>
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void destroyEc2(
+                                                    inst.instanceId,
+                                                    inst.region,
+                                                )
+                                            }
+                                            disabled={destroyingEc2}
+                                            className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                                        >
+                                            <Trash2 className="h-3 w-3" />
+                                            Destroy EC2
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ) : null}
+                {destroyNotice ? (
+                    <p className="border-b border-main px-4 py-2 text-[11px] font-semibold text-emerald-700">
+                        {destroyNotice}
+                    </p>
+                ) : null}
+                {launchState && launchState.status !== "idle" ? (
+                    <div className="border-b border-main bg-secondary/25 px-4 py-2">
+                        <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">
+                            <span
+                                className={
+                                    launchState.status === "error"
+                                        ? "text-red-600"
+                                        : launchState.status === "success"
+                                          ? "text-emerald-700"
+                                          : "text-main"
+                                }
+                            >
+                                {launchState.status === "running"
+                                    ? `Đang khởi tạo EC2 (${launchState.script})...`
+                                    : launchState.status === "success"
+                                      ? `✓ EC2 đã sẵn sàng (${launchState.workerUrl ?? ""})`
+                                      : `✗ Lỗi tạo EC2: ${launchState.error ?? "Failed"}`}
+                            </span>
+                            {launchState.status !== "running" ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setLaunchState(null)}
+                                    className="text-[10px] text-muted hover:text-main"
+                                >
+                                    Ẩn log
+                                </button>
+                            ) : null}
+                        </div>
+                        <pre className="max-h-32 overflow-y-auto border border-main bg-black/90 p-2 font-mono text-[10px] leading-4 text-emerald-300">
+                            {launchState.logs.slice(-14).join("\n")}
+                        </pre>
+                    </div>
+                ) : null}
                 {error ? (
                     <p className="border-b border-main px-4 py-2 text-[11px] font-semibold text-red-500">
                         {error}
@@ -2493,4 +3208,247 @@ function StepStatusIcon({ step }: { step: ProgressTaskStep }) {
     }
 
     return <Gauge className="mt-0.5 h-3.5 w-3.5 text-muted" />;
+}
+
+type PortRow = {
+    port: number;
+    pid: number;
+    command: string;
+    user: string;
+    address: string;
+    cmdLine: string;
+    isCurrentApp: boolean;
+    isDevPort: boolean;
+};
+
+function PortsModal({ onClose }: { onClose: () => void }) {
+    const [ports, setPorts] = useState<PortRow[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [killingPid, setKillingPid] = useState<number | null>(null);
+    const [devOnly, setDevOnly] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const loadPorts = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res = await fetch("/api/system/ports", { cache: "no-store" });
+            const data = (await res.json()) as {
+                ok?: boolean;
+                ports?: PortRow[];
+                error?: string;
+            };
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || "Không thể đọc danh sách port.");
+            }
+            setPorts(data.ports ?? []);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Lỗi tải danh sách port.",
+            );
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void loadPorts();
+    }, [loadPorts]);
+
+    const handleKill = async (
+        pid: number,
+        signal: "SIGTERM" | "SIGKILL" = "SIGTERM",
+    ) => {
+        setKillingPid(pid);
+        setError(null);
+        try {
+            const res = await fetch("/api/system/ports", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ pid, signal }),
+            });
+            const data = (await res.json()) as {
+                ok?: boolean;
+                ports?: PortRow[];
+                error?: string;
+            };
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || "Không thể kill tiến trình.");
+            }
+            setPorts(data.ports ?? []);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Kill port thất bại.",
+            );
+        } finally {
+            setKillingPid(null);
+        }
+    };
+
+    const visiblePorts = devOnly ? ports.filter((p) => p.isDevPort) : ports;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 md:p-6">
+            <section className="flex max-h-[85vh] w-full max-w-4xl flex-col border border-main bg-main shadow-xl">
+                <header className="flex items-start justify-between gap-3 border-b border-main bg-secondary/35 px-4 py-3">
+                    <div>
+                        <p className="text-[14px] font-semibold text-main">
+                            Active Local Ports
+                        </p>
+                        <p className="mt-1 text-[11px] text-muted">
+                            Theo dõi các server/port đang chạy trên máy (3000,
+                            3001, ...) để phát hiện và kill port AI tự mở.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main">
+                            <input
+                                type="checkbox"
+                                checked={devOnly}
+                                onChange={(e) => setDevOnly(e.target.checked)}
+                                className="accent-[var(--color-accent)]"
+                            />
+                            Dev ports (3000–9999)
+                        </label>
+                        <button
+                            type="button"
+                            onClick={() => void loadPorts()}
+                            disabled={loading}
+                            className="inline-flex items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary disabled:opacity-50"
+                        >
+                            <RefreshCw
+                                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                            />
+                            Refresh
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="inline-flex h-7 w-7 items-center justify-center border border-main bg-main text-muted transition-colors hover:bg-secondary hover:text-main"
+                            aria-label="Close active ports"
+                        >
+                            <X className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                </header>
+
+                <div className="flex flex-col gap-3 overflow-y-auto p-4">
+                    {error ? (
+                        <div className="border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-2 text-[11px] font-medium text-[var(--danger-text)]">
+                            {error}
+                        </div>
+                    ) : null}
+
+                    {loading && ports.length === 0 ? (
+                        <div className="border border-main bg-secondary/20 p-4 text-[12px] text-muted">
+                            Đang quét các port đang lắng nghe...
+                        </div>
+                    ) : visiblePorts.length === 0 ? (
+                        <div className="border border-main bg-secondary/20 p-4 text-[12px] text-muted">
+                            Không có port nào phù hợp đang mở.
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto border border-main">
+                            <table className="w-full border-collapse text-left text-[11px]">
+                                <thead>
+                                    <tr className="border-b border-main bg-secondary/40 text-muted">
+                                        <th className="px-3 py-2 font-semibold">
+                                            Port
+                                        </th>
+                                        <th className="px-3 py-2 font-semibold">
+                                            PID
+                                        </th>
+                                        <th className="px-3 py-2 font-semibold">
+                                            Process / Command
+                                        </th>
+                                        <th className="px-3 py-2 text-right font-semibold">
+                                            Action
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {visiblePorts.map((item) => (
+                                        <tr
+                                            key={`${item.pid}-${item.port}`}
+                                            className="border-b border-main last:border-b-0 hover:bg-secondary/20"
+                                        >
+                                            <td className="px-3 py-2 font-mono font-semibold text-main">
+                                                :{item.port}
+                                            </td>
+                                            <td className="px-3 py-2 font-mono text-muted">
+                                                {item.pid}
+                                            </td>
+                                            <td className="max-w-md px-3 py-2">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <span className="font-semibold text-main">
+                                                        {item.command}
+                                                    </span>
+                                                    {item.isCurrentApp ? (
+                                                        <span className="border border-[var(--success-border)] bg-[var(--success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--success-text)]">
+                                                            Current App
+                                                        </span>
+                                                    ) : null}
+                                                </div>
+                                                <div className="mt-0.5 truncate font-mono text-[10px] text-muted">
+                                                    {item.cmdLine}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2 text-right">
+                                                {item.isCurrentApp ? (
+                                                    <span className="text-[10px] text-muted">
+                                                        Protected
+                                                    </span>
+                                                ) : (
+                                                    <div className="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                killingPid ===
+                                                                item.pid
+                                                            }
+                                                            onClick={() =>
+                                                                void handleKill(
+                                                                    item.pid,
+                                                                    "SIGTERM",
+                                                                )
+                                                            }
+                                                            className="border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2 py-1 text-[10px] font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-hover-bg)] disabled:opacity-50"
+                                                        >
+                                                            {killingPid ===
+                                                            item.pid
+                                                                ? "Killing..."
+                                                                : "Kill"}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                killingPid ===
+                                                                item.pid
+                                                            }
+                                                            onClick={() =>
+                                                                void handleKill(
+                                                                    item.pid,
+                                                                    "SIGKILL",
+                                                                )
+                                                            }
+                                                            title="Force kill (SIGKILL)"
+                                                            className="border border-main bg-secondary px-2 py-1 text-[10px] font-semibold text-muted transition-colors hover:bg-main hover:text-main disabled:opacity-50"
+                                                        >
+                                                            Force
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </section>
+        </div>
+    );
 }

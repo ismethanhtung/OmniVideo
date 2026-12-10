@@ -1,57 +1,20 @@
 import { NextResponse } from "next/server";
-import { readdir } from "node:fs/promises";
-import path from "node:path";
 
+import { requireWriteAccess } from "@/lib/access-control/route-guards";
 import {
-    VIDEO_BACKGROUND_MUSIC_LIBRARY,
-    isSafePublicMusicSource,
-} from "@/lib/video-processing/background-music";
+    BackgroundMusicStoreError,
+    deleteSavedBackgroundMusic,
+    listSavedBackgroundMusic,
+    saveUploadedBackgroundMusic,
+} from "@/lib/video-processing/background-music-store";
 
 export const runtime = "nodejs";
 
-const SUPPORTED_MUSIC_EXTENSIONS = new Set([
-    ".aac",
-    ".flac",
-    ".m4a",
-    ".mp3",
-    ".ogg",
-    ".wav",
-]);
-
-function titleFromFileName(fileName: string) {
-    return fileName
-        .replace(/\.[^.]+$/u, "")
-        .replace(/[_-]+/gu, " ")
-        .replace(/\s+/gu, " ")
-        .trim()
-        .replace(/\b\w/gu, (letter) => letter.toUpperCase());
-}
-
 export async function GET() {
     try {
-        const musicDir = path.join(process.cwd(), "public", "musics");
-        const entries = await readdir(musicDir, { withFileTypes: true }).catch(
-            () => [],
-        );
-        const files = entries
-            .filter((entry) => entry.isFile())
-            .map((entry) => entry.name)
-            .filter((fileName) =>
-                SUPPORTED_MUSIC_EXTENSIONS.has(
-                    path.extname(fileName).toLowerCase(),
-                ),
-            )
-            .map((fileName) => ({
-                source: `/musics/${fileName}`,
-                label: titleFromFileName(fileName),
-            }))
-            .filter((item) => isSafePublicMusicSource(item.source))
-            .sort((a, b) => a.label.localeCompare(b.label));
-
-        const data =
-            files.length > 0
-                ? files
-                : VIDEO_BACKGROUND_MUSIC_LIBRARY.map((item) => ({ ...item }));
+        const data = await listSavedBackgroundMusic({
+            includeFallbackWhenEmpty: true,
+        });
         return NextResponse.json({
             ok: true,
             data,
@@ -65,6 +28,116 @@ export async function GET() {
                     error instanceof Error
                         ? error.message
                         : "Background music list failed.",
+            },
+            { status: 500 },
+        );
+    }
+}
+
+export async function POST(request: Request) {
+    try {
+        const denied = requireWriteAccess(request);
+        if (denied) return denied;
+
+        const formData = await request.formData();
+        const rawEntries = [
+            ...formData.getAll("musicFile"),
+            ...formData.getAll("musicFiles"),
+        ].filter((entry): entry is File => entry instanceof File);
+
+        if (rawEntries.length === 0) {
+            throw new BackgroundMusicStoreError(
+                "VAL_MUSIC_FILE_REQUIRED",
+                "Vui lòng kéo thả hoặc chọn ít nhất 1 file nhạc (.mp3, .wav, .m4a, .aac, .ogg, .flac).",
+                400,
+            );
+        }
+
+        const uploaded = [];
+        for (const file of rawEntries) {
+            const saved = await saveUploadedBackgroundMusic({
+                fileName: file.name || "track.mp3",
+                fileBytes: new Uint8Array(await file.arrayBuffer()),
+            });
+            uploaded.push(saved);
+        }
+
+        const items = await listSavedBackgroundMusic({
+            includeFallbackWhenEmpty: true,
+        });
+
+        return NextResponse.json({
+            ok: true,
+            data: {
+                uploaded,
+                items,
+            },
+        });
+    } catch (error) {
+        if (error instanceof BackgroundMusicStoreError) {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    errorCode: error.code,
+                    error: error.message,
+                },
+                { status: error.status },
+            );
+        }
+        return NextResponse.json(
+            {
+                ok: false,
+                errorCode: "SYS_BACKGROUND_MUSIC_UPLOAD_FAILED",
+                error:
+                    error instanceof Error
+                        ? error.message
+                        : "Background music upload failed.",
+            },
+            { status: 500 },
+        );
+    }
+}
+
+export async function DELETE(request: Request) {
+    try {
+        const denied = requireWriteAccess(request);
+        if (denied) return denied;
+
+        const body = (await request.json().catch(() => ({}))) as {
+            source?: unknown;
+        };
+        const source = typeof body.source === "string" ? body.source : "";
+        await deleteSavedBackgroundMusic({ source });
+        const items = await listSavedBackgroundMusic({
+            includeFallbackWhenEmpty: true,
+        });
+
+        return NextResponse.json({
+            ok: true,
+            data: {
+                deletedSource: source,
+                items,
+            },
+        });
+    } catch (error) {
+        if (error instanceof BackgroundMusicStoreError) {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    errorCode: error.code,
+                    error: error.message,
+                },
+                { status: error.status },
+            );
+        }
+        return NextResponse.json(
+            {
+                ok: false,
+                errorCode: "SYS_BACKGROUND_MUSIC_DELETE_FAILED",
+                error:
+                    error instanceof Error
+                        ? error.message
+                        : "Background music delete failed.",
             },
             { status: 500 },
         );

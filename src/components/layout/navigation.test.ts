@@ -82,6 +82,30 @@ describe("navigation registry", () => {
     expect(resolveSectionFromSegment("zerottsVoiceLab")).toBe("zerottsVoiceLab");
   });
 
+  it("registers Doodle Studio and Doodle Assets in the More group and resolves canonical and alias routes", () => {
+    const moreGroup = LEFTBAR_NAV.find((group) => group.sectionId === "test");
+    expect(moreGroup?.groupLabel).toBe("More");
+    expect(moreGroup?.items.map((item) => item.id)).toContain("doodleStudio");
+    expect(moreGroup?.items.map((item) => item.id)).toContain("doodleAssets");
+
+    const navItem = getNavItem("doodleStudio");
+    expect(navItem).toBeDefined();
+    expect(navItem?.label).toBe("Doodle Studio");
+    expect(toSectionPath("doodleStudio")).toBe("/doodle-studio");
+    expect(isAppSectionId("doodleStudio")).toBe(true);
+    expect(resolveSectionFromSegment("doodle-studio")).toBe("doodleStudio");
+    expect(resolveSectionFromSegment("oil-test")).toBe("doodleStudio");
+    expect(resolveSectionFromSegment("doodleStudio")).toBe("doodleStudio");
+
+    const assetsItem = getNavItem("doodleAssets");
+    expect(assetsItem).toBeDefined();
+    expect(assetsItem?.label).toBe("Doodle Assets");
+    expect(toSectionPath("doodleAssets")).toBe("/doodle-assets");
+    expect(isAppSectionId("doodleAssets")).toBe(true);
+    expect(resolveSectionFromSegment("doodle-assets")).toBe("doodleAssets");
+    expect(resolveSectionFromSegment("doodleAssets")).toBe("doodleAssets");
+  });
+
   it("maps sections to stable route paths", () => {
     expect(toSectionPath("workspace")).toBe("/workspace");
     expect(toSectionPath("inspirationVault")).toBe("/inspiration-vault");

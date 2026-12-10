@@ -1,0 +1,30 @@
+{
+  "id": "video-style-reachmora-2d",
+  "name": "ReachMora 2D Ink-on-Paper (Faceless Explainer 16:9)",
+  "shortLabel": "ReachMora 2D",
+  "engine": "Pure 2D SVG + MotionKit Physics (ReachMora2D · 0% WebGL)",
+  "speedRating": "Siêu nhanh (10x)",
+  "thermalRating": "Cực mát trên Mac Air M1 8GB",
+  "visualQuality": "Cel-shaded mực đậm #18161B + đèn đêm ấm + dấu mộc + Polaroid",
+  "sampleEpisodeId": "ep8",
+  "previewFile": "preview.svg",
+  "description": "Tinh hoa từ bộ skill ReachMora 2D Long-Form & Cartoon Short Kit: nhân vật đầu tròn viền mực 6px cel-shaded, đèn đêm tỏa sáng ấm, bàn làm việc trượt tài liệu, khoanh tròn bút đỏ, đóng dấu mộc rung camera, biểu đồ bảng phấn, đếm số lớn, bản đồ tuyến đường và kết ảnh Polaroid kinh điển.",
+  "bestFor": [
+    "Kênh Faceless YouTube 16:9 (Lịch sử, Kinh doanh, Tâm lý, Bí ẩn)",
+    "Video kể chuyện dài 3–15 phút giữ chân người xem cực tốt",
+    "Render siêu nhanh & mát máy trên Mac Air M1 8GB"
+  ],
+  "assets": [
+    {
+      "file": "puppet-sheet.svg",
+      "label": "Bộ Nhân Vật ReachMora (Vest / Mũ Fedora / Biểu cảm)",
+      "component": "ReachMoraPuppet (animated-shorts/src/engine/ReachMora2D.tsx)"
+    },
+    {
+      "file": "graphics-sheet.svg",
+      "label": "Đồ Họa Đặc Trưng (PopLabel / RubberStamp / Polaroid)",
+      "component": "PopLabel, RubberStamp, PolaroidFreeze (ReachMora2D.tsx)"
+    }
+  ],
+  "promptTemplate": "Dùng skill video-style-reachmora-2d để làm 1 tập Animated Explainer 16:9 mới (chuẩn ReachMora cel-shaded ink-on-paper, đầy đủ chapter card, bàn tài liệu, dấu mộc rung camera, biểu đồ, bản đồ và kết Polaroid) về chủ đề: [NHẬP CHỦ ĐỀ CỦA BẠN]"
+}

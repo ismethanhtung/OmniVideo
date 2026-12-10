@@ -1,0 +1,25 @@
+{
+  "id": "video-style-chibi-doodle",
+  "name": "Chibi Vẽ Tay 2D (Kiểu Khoa Học Vui Bilibili — VIP Pro)",
+  "shortLabel": "Chibi Doodle 2D",
+  "engine": "Pure 2D SVG + Hand-Drawn Line Boil (ChibiDoodle · 0% WebGL)",
+  "speedRating": "Siêu nhanh (10x)",
+  "thermalRating": "Cực mát trên Mac Air M1 8GB",
+  "visualQuality": "Vẽ tay 2D chi tiết cao + phụ kiện + biểu cảm sống động",
+  "sampleEpisodeId": "ep6",
+  "previewFile": "preview.jpg",
+  "description": "Phong cách hoạt hình chibi vẽ tay 16:9 chuẩn Bilibili: viền khung truyện tranh rung nét (line boil), bộ lọc cọ mực SVG, nhân vật chibi biểu cảm có kính/mũ ngủ/mũ nồi/mồ hôi, bối cảnh đầy đủ chi tiết nhỏ (ly cà phê bốc khói, cây xương rồng, đèn bàn, sticky note, dép, sách) và phụ đề đáy sắc nét.",
+  "bestFor": [
+    "Khoa học vui & Kiến thức đời sống",
+    "Kể chuyện hài hước, dễ thương",
+    "Video 16:9 render cực nhanh trên Mac Air M1 8GB"
+  ],
+  "assets": [
+    {
+      "file": "chibi-girl-sheet.svg",
+      "label": "Bé gái Chibi (3 biến thể & phụ kiện)",
+      "component": "ChibiGirl (animated-shorts/src/engine/ChibiDoodle.tsx)"
+    }
+  ],
+  "promptTemplate": "Dùng skill video-style-chibi-doodle để làm 1 tập Animated Short 16:9 mới (tiếng Việt, chi tiết đầy đủ từng khung hình theo chuẩn VIP Pro) về chủ đề: [NHẬP CHỦ ĐỀ CỦA BẠN]"
+}

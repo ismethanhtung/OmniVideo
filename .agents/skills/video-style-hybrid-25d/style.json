@@ -1,0 +1,18 @@
+{
+  "id": "video-style-hybrid-25d",
+  "name": "Hybrid 2.5D Điện Ảnh (Tranh vẽ + Parallax 2D)",
+  "shortLabel": "2.5D Illustrated",
+  "engine": "Remotion Pure 2D (Stage25D · 0% WebGL)",
+  "speedRating": "Rất nhanh (5–10x)",
+  "thermalRating": "Siêu mát trên Mac Air M1 8GB",
+  "visualQuality": "Tranh minh họa điện ảnh chi tiết cao",
+  "sampleEpisodeId": "ep4",
+  "previewFile": "preview.jpg",
+  "description": "Mỗi cảnh dùng 1 bức tranh minh họa 9:16 đồng bộ phong cách điện ảnh, kết hợp chuyển động camera Ken Burns mượt (pan/zoom/sway/shake) và lớp hiệu ứng 2D (sương mù, tàn lửa, tia nắng). Không dùng WebGL 3D nên render cực nhanh và máy luôn mát.",
+  "bestFor": [
+    "Lịch sử & Sử thi Việt Nam",
+    "Truyện kể kịch tính, giàu cảm xúc",
+    "Máy mỏng nhẹ (MacBook Air M1 8GB)"
+  ],
+  "promptTemplate": "Dùng skill video-style-hybrid-25d để làm 1 tập Animated Short mới (tiếng Việt, dùng Piper TTS) về chủ đề: [NHẬP CHỦ ĐỀ CỦA BẠN]"
+}

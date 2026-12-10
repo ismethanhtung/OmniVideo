@@ -14,9 +14,6 @@ import { resolveFfmpegPath } from "@/lib/multilingual-audio/audio-extraction";
 
 export const runtime = "nodejs";
 
-export { buildColorGradeFfmpegFilter };
-export type { ColorGradeFilterOptions };
-
 export async function POST(request: Request) {
     try {
         const rateLimited = applyDemoRateLimit(request, "video-tools");

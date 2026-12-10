@@ -1,0 +1,30 @@
+{
+  "id": "video-style-vector-cinema",
+  "name": "Vector Cinema 2D (Stick-Cartoon Điện Ảnh — 100% Code)",
+  "shortLabel": "Vector Cinema 2D",
+  "engine": "Pure 2D SVG + 2-Bone IK Kinematics (VectorCinema · 0% WebGL)",
+  "speedRating": "Siêu nhanh (10x)",
+  "thermalRating": "Cực mát trên Mac Air M1 8GB",
+  "visualQuality": "Chuyển động khớp mượt như phim + ánh sáng gradient điện ảnh",
+  "sampleEpisodeId": "ep7",
+  "previewFile": "preview.svg",
+  "description": "Phong cách hoạt hình 9:16 2D Vector Stick-Cartoon điện ảnh 100% code: nhân vật khớp tay chân 2-bone IK mượt mà, 10 biểu cảm + nháy mắt + liếc mắt, ánh sáng gradient sâu, chia màn hình, bản vẽ kỹ thuật blueprint và phụ đề viral bật từng cụm từ.",
+  "bestFor": [
+    "What-If / Khoa học viễn tưởng / Nghịch lý",
+    "Video Shorts 9:16 viral tốc độ cao",
+    "Chuyển động mượt như phim nhưng render cực mát trên M1 8GB"
+  ],
+  "assets": [
+    {
+      "file": "protagonist-sheet.svg",
+      "label": "Nhân vật chính (3 biểu cảm & khớp 2-bone IK)",
+      "component": "VectorCharacter (animated-shorts/src/engine/VectorCinema.tsx)"
+    },
+    {
+      "file": "teleport-pod-sheet.svg",
+      "label": "Buồng dịch chuyển kính (Scan / Glitch / Arrived)",
+      "component": "TeleportPod (animated-shorts/src/engine/VectorCinema.tsx)"
+    }
+  ],
+  "promptTemplate": "Dùng skill video-style-vector-cinema để làm 1 tập Animated Short 9:16 mới (100% code Pure-2D mượt như phim, khớp 2-bone IK, ánh sáng gradient điện ảnh) về chủ đề: [NHẬP CHỦ ĐỀ CỦA BẠN]"
+}
