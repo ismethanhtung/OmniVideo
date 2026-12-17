@@ -7,8 +7,11 @@ import {
     ChevronLeft,
     ChevronRight,
     Clapperboard,
+    Copy,
+    Download,
     FileText,
     Film,
+    Image as ImageIcon,
     Loader2,
     MessageSquareText,
     Mic,
@@ -29,6 +32,7 @@ import type { LeftbarNavItem } from "@/components/layout/types";
 import type {
     AnimatedShortEpisode,
     AnimatedShortShot,
+    AnimatedShortThumbnailItem,
 } from "@/lib/animated-shorts/repository";
 import type {
     AnimatedShortAction,
@@ -51,7 +55,13 @@ type AnimatedShortsPanelProps = {
     section: LeftbarNavItem;
 };
 
-type ActiveTab = "stills" | "media" | "shots" | "story" | "packaging";
+type ActiveTab =
+    | "stills"
+    | "media"
+    | "shots"
+    | "story"
+    | "packaging"
+    | "thumbnails";
 type LeftSidebarTab = "episodes" | "kho";
 
 const VOICE_OPTIONS = [
@@ -102,6 +112,9 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
     const [mediaRevision, setMediaRevision] = useState(0);
     const [lightboxShot, setLightboxShot] = useState<number | null>(null);
     const [lightboxSheet, setLightboxSheet] = useState<number | null>(null);
+    const [lightboxThumbnail, setLightboxThumbnail] =
+        useState<AnimatedShortThumbnailItem | null>(null);
+    const [copiedStyleId, setCopiedStyleId] = useState<string | null>(null);
     const [showIndividualStills, setShowIndividualStills] = useState(true);
     const [remoteWorkerUrl, setRemoteWorkerUrl] = useState("");
     const [remoteWorkerToken, setRemoteWorkerToken] = useState("");
@@ -870,10 +883,10 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                     </div>
                 ) : null}
 
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                    {/* Left column: 2 tabs (Episodes & Kho) */}
-                    <div className="flex flex-col gap-3 lg:col-span-3">
-                        <div className="grid grid-cols-2 gap-1.5 border-b border-main pb-2">
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+                    {/* Left column: 2 tabs (Episodes & Kho) with sticky independent scroll */}
+                    <div className="flex flex-col gap-2.5 lg:sticky lg:top-4 lg:col-span-3 lg:max-h-[calc(100vh-140px)]">
+                        <div className="grid shrink-0 grid-cols-2 gap-1.5 border-b border-main pb-2">
                             <button
                                 type="button"
                                 onClick={() => setLeftTab("episodes")}
@@ -911,7 +924,7 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                     <code>.agents/skills/</code>.
                                 </div>
                             ) : (
-                                <div className="flex flex-col gap-2">
+                                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
                                     {styleSkills.map((sk) => {
                                         const isSelected =
                                             selectedStyleId === sk.id;
@@ -968,8 +981,8 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                 <code>animated-shorts/episodes/</code>.
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-2">
-                                <div className="relative">
+                            <div className="flex min-h-0 flex-1 flex-col gap-2">
+                                <div className="relative shrink-0">
                                     <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
                                     <input
                                         type="text"
@@ -992,70 +1005,73 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                         </button>
                                     ) : null}
                                 </div>
-                                {filteredEpisodes.length === 0 ? (
-                                    <div className="border border-main bg-secondary/20 p-3 text-center text-[11px] text-muted">
-                                        Không tìm thấy tập nào khớp &ldquo;
-                                        {episodeQuery}&rdquo;.
-                                    </div>
-                                ) : null}
-                                {filteredEpisodes.map((ep) => {
-                                    const isSelected = ep.id === selectedId;
-                                    return (
-                                        <button
-                                            key={ep.id}
-                                            type="button"
-                                            onClick={() =>
-                                                handleSelectEpisode(ep)
-                                            }
-                                            className={`flex flex-col gap-1.5 border p-3 text-left transition-colors ${
-                                                isSelected
-                                                    ? "border-accent bg-main text-main"
-                                                    : "border-main bg-secondary/25 text-muted hover:bg-main hover:text-main"
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="border border-main bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-main">
-                                                    {ep.id}
-                                                </span>
-                                                <div className="flex items-center gap-1">
-                                                    {ep.hasVideo ? (
-                                                        <span className="border border-[var(--success-border)] bg-[var(--success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--success-text)]">
-                                                            MP4
-                                                        </span>
-                                                    ) : (
-                                                        <span className="border border-main bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                                                            Draft
-                                                        </span>
-                                                    )}
-                                                    {ep.stillShotIds.length >
-                                                    0 ? (
-                                                        <span className="border border-main bg-main px-1.5 py-0.5 text-[10px] font-medium text-main">
-                                                            {
-                                                                ep.stillShotIds
-                                                                    .length
-                                                            }{" "}
-                                                            stills
-                                                        </span>
-                                                    ) : null}
+                                <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
+                                    {filteredEpisodes.length === 0 ? (
+                                        <div className="border border-main bg-secondary/20 p-3 text-center text-[11px] text-muted">
+                                            Không tìm thấy tập nào khớp &ldquo;
+                                            {episodeQuery}&rdquo;.
+                                        </div>
+                                    ) : null}
+                                    {filteredEpisodes.map((ep) => {
+                                        const isSelected = ep.id === selectedId;
+                                        return (
+                                            <button
+                                                key={ep.id}
+                                                type="button"
+                                                onClick={() =>
+                                                    handleSelectEpisode(ep)
+                                                }
+                                                className={`flex shrink-0 flex-col gap-1 border p-2.5 text-left transition-colors ${
+                                                    isSelected
+                                                        ? "border-accent bg-main text-main shadow-sm"
+                                                        : "border-main bg-secondary/25 text-muted hover:bg-main hover:text-main"
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="border border-main bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-main">
+                                                        {ep.id}
+                                                    </span>
+                                                    <div className="flex items-center gap-1">
+                                                        {ep.hasVideo ? (
+                                                            <span className="border border-[var(--success-border)] bg-[var(--success-bg)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--success-text)]">
+                                                                MP4
+                                                            </span>
+                                                        ) : (
+                                                            <span className="border border-main bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                                                                Draft
+                                                            </span>
+                                                        )}
+                                                        {ep.stillShotIds
+                                                            .length > 0 ? (
+                                                            <span className="border border-main bg-main px-1.5 py-0.5 text-[10px] font-medium text-main">
+                                                                {
+                                                                    ep
+                                                                        .stillShotIds
+                                                                        .length
+                                                                }{" "}
+                                                                stills
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                            <div className="line-clamp-2 text-[12px] font-semibold text-main">
-                                                {ep.title}
-                                            </div>
-                                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-                                                <span>
-                                                    {ep.shotCount} shots
-                                                </span>
-                                                <span>·</span>
-                                                <span>
-                                                    {ep.totalSeconds > 0
-                                                        ? `${ep.totalSeconds.toFixed(1)}s`
-                                                        : "No timing"}
-                                                </span>
-                                            </div>
-                                        </button>
-                                    );
-                                })}
+                                                <div className="line-clamp-2 text-[11.5px] font-semibold leading-snug text-main">
+                                                    {ep.title}
+                                                </div>
+                                                <div className="flex items-center gap-1.5 text-[10.5px] text-muted">
+                                                    <span>
+                                                        {ep.shotCount} shots
+                                                    </span>
+                                                    <span>·</span>
+                                                    <span>
+                                                        {ep.totalSeconds > 0
+                                                            ? `${ep.totalSeconds.toFixed(1)}s`
+                                                            : "No timing"}
+                                                    </span>
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         )}
                     </div>
@@ -1094,260 +1110,258 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                         ) : (
                             <div className="flex flex-col border border-main bg-secondary/15">
                                 {/* Episode Header + Pipeline Action Bar */}
-                                <div className="flex flex-col gap-3 border-b border-main bg-main px-4 py-3.5">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div>
-                                            <span className="font-mono text-[10px] font-semibold uppercase text-accent">
-                                                {selected.id}
-                                            </span>
-                                            <h2 className="text-[13px] font-semibold text-main">
+                                <div className="flex flex-col gap-2.5 border-b border-main bg-main px-4 py-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-accent">
+                                                    {selected.id}
+                                                </span>
+                                                <span className="text-[11px] text-muted">
+                                                    {selected.wordCount} từ ·{" "}
+                                                    {selected.shotCount} cảnh
+                                                    {selected.totalSeconds > 0
+                                                        ? ` · ${selected.totalSeconds.toFixed(1)}s`
+                                                        : ""}
+                                                    {selected.wordsPerSec > 0
+                                                        ? ` · ${selected.wordsPerSec} w/s`
+                                                        : ""}
+                                                </span>
+                                            </div>
+                                            <h2 className="mt-1 text-[13px] font-semibold leading-snug text-main">
                                                 {selected.title}
                                             </h2>
                                         </div>
-                                        <div className="flex items-center gap-2 text-[11px] text-muted">
-                                            <span>
-                                                {selected.wordCount} words
-                                            </span>
-                                            <span>·</span>
-                                            <span>
-                                                {selected.shotCount} shots
-                                            </span>
-                                            {selected.totalSeconds > 0 ? (
-                                                <>
-                                                    <span>·</span>
-                                                    <span>
-                                                        {selected.totalSeconds.toFixed(
-                                                            1,
-                                                        )}
-                                                        s
-                                                    </span>
-                                                </>
-                                            ) : null}
-                                            {selected.wordsPerSec > 0 ? (
-                                                <>
-                                                    <span>·</span>
-                                                    <span>
-                                                        {selected.wordsPerSec}{" "}
-                                                        w/s
-                                                    </span>
-                                                </>
-                                            ) : null}
-                                            <button
-                                                type="button"
-                                                disabled={
-                                                    isJobRunning ||
-                                                    deletingEpisodeId ===
-                                                        selected.id
-                                                }
-                                                onClick={() =>
-                                                    void handleDeleteEpisode(
-                                                        selected,
-                                                    )
-                                                }
-                                                className="ml-2 inline-flex items-center gap-1 border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-hover-bg)] disabled:opacity-50"
-                                                title="Xóa sạch tập này (video, audio, stills, code & Root.tsx)"
-                                            >
-                                                {deletingEpisodeId ===
-                                                selected.id ? (
-                                                    <Loader2 className="h-3 w-3 animate-spin" />
-                                                ) : (
-                                                    <Trash2 className="h-3 w-3" />
-                                                )}
-                                                Xóa tập
-                                            </button>
-                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={
+                                                isJobRunning ||
+                                                deletingEpisodeId ===
+                                                    selected.id
+                                            }
+                                            onClick={() =>
+                                                void handleDeleteEpisode(
+                                                    selected,
+                                                )
+                                            }
+                                            className="inline-flex shrink-0 items-center gap-1 border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2 py-1 text-[10px] font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-hover-bg)] disabled:opacity-50"
+                                            title="Xóa sạch tập này (video, audio, stills, code & Root.tsx)"
+                                        >
+                                            {deletingEpisodeId ===
+                                            selected.id ? (
+                                                <Loader2 className="h-3 w-3 animate-spin" />
+                                            ) : (
+                                                <Trash2 className="h-3 w-3" />
+                                            )}
+                                            Xóa tập
+                                        </button>
                                     </div>
 
-                                    {/* Pipeline Actions — Independent Steps (Only Voice + Video needed; Music mixed in Video Tools) */}
-                                    <div className="flex flex-wrap items-center gap-2 border border-main bg-secondary/25 p-2.5">
-                                        <div className="flex items-center gap-1.5">
-                                            <select
-                                                value={voiceName}
-                                                onChange={(e) =>
-                                                    setVoiceName(e.target.value)
-                                                }
-                                                disabled={isJobRunning}
-                                                className="border border-main bg-main px-2 py-1 text-[11px] font-medium text-main focus:border-accent focus:outline-none"
-                                                aria-label="TTS voice"
-                                            >
-                                                {VOICE_OPTIONS.map((v) => (
-                                                    <option
-                                                        key={v.value}
-                                                        value={v.value}
-                                                    >
-                                                        {v.label}
+                                    {/* Pipeline Actions — Clean 2-Row Grouped Controls */}
+                                    <div className="flex flex-col gap-2 border border-main bg-secondary/20 p-2.5">
+                                        {/* Row 1: Voice + Quick Preview */}
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <select
+                                                    value={voiceName}
+                                                    onChange={(e) =>
+                                                        setVoiceName(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    disabled={isJobRunning}
+                                                    className="max-w-[230px] border border-main bg-main px-2 py-1 text-[11px] font-medium text-main focus:border-accent focus:outline-none"
+                                                    aria-label="TTS voice"
+                                                >
+                                                    {VOICE_OPTIONS.map((v) => (
+                                                        <option
+                                                            key={v.value}
+                                                            value={v.value}
+                                                        >
+                                                            {v.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <select
+                                                    value={voiceSpeed}
+                                                    onChange={(e) =>
+                                                        setVoiceSpeed(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    disabled={isJobRunning}
+                                                    className="border border-main bg-main px-2 py-1 text-[11px] font-medium text-main focus:border-accent focus:outline-none"
+                                                    aria-label="Voice speed"
+                                                >
+                                                    <option value="1.00">
+                                                        1.00x
                                                     </option>
-                                                ))}
-                                            </select>
-                                            <select
-                                                value={voiceSpeed}
-                                                onChange={(e) =>
-                                                    setVoiceSpeed(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                disabled={isJobRunning}
-                                                className="border border-main bg-main px-2 py-1 text-[11px] font-medium text-main focus:border-accent focus:outline-none"
-                                                aria-label="Voice speed"
-                                            >
-                                                <option value="1.00">
-                                                    1.00x
-                                                </option>
-                                                <option value="1.10">
-                                                    1.10x
-                                                </option>
-                                                <option value="1.15">
-                                                    1.15x
-                                                </option>
-                                                <option value="1.20">
-                                                    1.20x
-                                                </option>
-                                            </select>
+                                                    <option value="1.10">
+                                                        1.10x
+                                                    </option>
+                                                    <option value="1.15">
+                                                        1.15x
+                                                    </option>
+                                                    <option value="1.20">
+                                                        1.20x
+                                                    </option>
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    disabled={isJobRunning}
+                                                    onClick={() =>
+                                                        void handleRunAction(
+                                                            "voice",
+                                                            {
+                                                                voice: voiceName,
+                                                                speed: Number(
+                                                                    voiceSpeed,
+                                                                ),
+                                                            },
+                                                        )
+                                                    }
+                                                    className="inline-flex items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary disabled:opacity-50"
+                                                >
+                                                    <Mic className="h-3.5 w-3.5" />
+                                                    Tạo Voice
+                                                </button>
+                                            </div>
                                             <button
                                                 type="button"
                                                 disabled={isJobRunning}
                                                 onClick={() =>
                                                     void handleRunAction(
-                                                        "voice",
-                                                        {
-                                                            voice: voiceName,
-                                                            speed: Number(
-                                                                voiceSpeed,
-                                                            ),
-                                                        },
+                                                        "stills",
                                                     )
                                                 }
                                                 className="inline-flex items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary disabled:opacity-50"
+                                                title="Tùy chọn: Xuất siêu tốc 2 tấm ảnh gộp (mỗi ảnh 12 cảnh) để duyệt bố cục trước"
                                             >
-                                                <Mic className="h-3.5 w-3.5" />
-                                                Tạo Voice
+                                                <Camera className="h-3.5 w-3.5" />
+                                                2 Ảnh Preview
                                             </button>
                                         </div>
 
-                                        <button
-                                            type="button"
-                                            disabled={isJobRunning}
-                                            onClick={() =>
-                                                void handleRunAction("stills")
-                                            }
-                                            className="inline-flex items-center gap-1.5 border border-main bg-main px-2.5 py-1 text-[11px] font-semibold text-main transition-colors hover:bg-secondary disabled:opacity-50"
-                                            title="Tùy chọn: Xuất siêu tốc 2 tấm ảnh gộp (mỗi ảnh 12 cảnh) để duyệt bố cục trước"
-                                        >
-                                            <Camera className="h-3.5 w-3.5" />
-                                            Tạo Nhanh 2 Ảnh Preview
-                                        </button>
+                                        {/* Row 2: Render MP4 + Target + Queue */}
+                                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-main/60 pt-2">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <select
+                                                    value={renderQuality}
+                                                    onChange={(e) =>
+                                                        setRenderQuality(
+                                                            e.target
+                                                                .value as AnimatedShortRenderQuality,
+                                                        )
+                                                    }
+                                                    disabled={isJobRunning}
+                                                    className="border border-main bg-main px-2 py-1 text-[11px] font-medium text-main focus:border-accent focus:outline-none"
+                                                    aria-label="Render quality"
+                                                >
+                                                    <option value="draft">
+                                                        Draft (Nhanh &amp; Mát)
+                                                    </option>
+                                                    <option value="balanced">
+                                                        Balanced (Mát M1)
+                                                    </option>
+                                                    <option value="final">
+                                                        Final 1080p (Đẹp nhất)
+                                                    </option>
+                                                </select>
+                                                <button
+                                                    type="button"
+                                                    disabled={isJobRunning}
+                                                    onClick={() =>
+                                                        void handleRunAction(
+                                                            "render",
+                                                            {
+                                                                quality:
+                                                                    renderQuality,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="inline-flex items-center gap-1.5 border border-accent bg-accent px-3 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                                                    title="Chỉ cần có Voice là render được ngay — không bắt buộc Preview hay Nhạc/SFX"
+                                                >
+                                                    <Play className="h-3.5 w-3.5" />
+                                                    {useRemoteEc2 &&
+                                                    remoteWorkerUrl
+                                                        ? "Render MP4 (EC2)"
+                                                        : "Render MP4"}
+                                                </button>
+                                            </div>
 
-                                        <div className="flex items-center gap-1">
-                                            <select
-                                                value={renderQuality}
-                                                onChange={(e) =>
-                                                    setRenderQuality(
-                                                        e.target
-                                                            .value as AnimatedShortRenderQuality,
-                                                    )
-                                                }
-                                                disabled={isJobRunning}
-                                                className="border border-main bg-main px-2 py-1 text-[11px] font-medium text-main focus:border-accent focus:outline-none"
-                                                aria-label="Render quality"
-                                            >
-                                                <option value="draft">
-                                                    Draft (Nhanh &amp; Mát —
-                                                    Review)
-                                                </option>
-                                                <option value="balanced">
-                                                    Balanced 720p/1080p (Mát M1)
-                                                </option>
-                                                <option value="final">
-                                                    Final Full HD 1080p (Đẹp
-                                                    nhất)
-                                                </option>
-                                            </select>
-                                            <button
-                                                type="button"
-                                                disabled={isJobRunning}
-                                                onClick={() =>
-                                                    void handleRunAction(
-                                                        "render",
-                                                        {
-                                                            quality:
-                                                                renderQuality,
-                                                        },
-                                                    )
-                                                }
-                                                className="inline-flex items-center gap-1.5 border border-accent bg-accent px-3 py-1 text-[11px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                                                title="Chỉ cần có Voice là render được ngay — không bắt buộc Preview hay Nhạc/SFX"
-                                            >
-                                                <Play className="h-3.5 w-3.5" />
-                                                {useRemoteEc2 && remoteWorkerUrl
-                                                    ? "Render MP4 trên EC2 GPU"
-                                                    : "Render Video MP4 (Chỉ cần Voice)"}
-                                            </button>
-                                        </div>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                {remoteWorkerUrl ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isJobRunning}
+                                                        onClick={() =>
+                                                            setUseRemoteEc2(
+                                                                (v) => !v,
+                                                            )
+                                                        }
+                                                        className={`inline-flex items-center gap-1.5 border px-2 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                                                            useRemoteEc2
+                                                                ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-700"
+                                                                : "border-main bg-main text-muted hover:bg-secondary hover:text-main"
+                                                        }`}
+                                                        title={`Chuyển đổi chạy trên EC2 (${remoteWorkerUrl}) hoặc Local Mac`}
+                                                    >
+                                                        <span
+                                                            className={`h-2 w-2 rounded-full ${
+                                                                useRemoteEc2
+                                                                    ? "bg-emerald-500"
+                                                                    : "bg-muted"
+                                                            }`}
+                                                        />
+                                                        {useRemoteEc2
+                                                            ? `EC2 · ${remoteWorkerUrl.replace(/^https?:\/\//u, "")}`
+                                                            : "Local Mac"}
+                                                    </button>
+                                                ) : null}
 
-                                        {remoteWorkerUrl ? (
-                                            <button
-                                                type="button"
-                                                disabled={isJobRunning}
-                                                onClick={() =>
-                                                    setUseRemoteEc2((v) => !v)
-                                                }
-                                                className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
-                                                    useRemoteEc2
-                                                        ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-700"
-                                                        : "border-main bg-main text-muted hover:bg-secondary hover:text-main"
-                                                }`}
-                                                title={`Chuyển đổi chạy trên EC2 GPU (${remoteWorkerUrl}) hoặc Local Mac`}
-                                            >
-                                                <span
-                                                    className={`h-2 w-2 rounded-full ${
-                                                        useRemoteEc2
-                                                            ? "bg-emerald-500"
-                                                            : "bg-muted"
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setQueuePickerOpen(
+                                                            (v) => !v,
+                                                        )
+                                                    }
+                                                    className={`inline-flex items-center gap-1.5 border px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                                        renderQueue?.running
+                                                            ? "border-accent bg-accent/15 text-accent"
+                                                            : "border-main bg-main text-main hover:bg-secondary"
                                                     }`}
-                                                />
-                                                {useRemoteEc2
-                                                    ? `EC2 (${remoteWorkerUrl.replace(/^https?:\/\//u, "")})`
-                                                    : "Local Mac (đã có EC2)"}
-                                            </button>
-                                        ) : null}
+                                                    title="Xếp nhiều tập vào hàng đợi để chạy liên tục"
+                                                >
+                                                    <Clapperboard className="h-3.5 w-3.5" />
+                                                    Hàng đợi
+                                                    {renderQueue &&
+                                                    renderQueue.counts.queued +
+                                                        renderQueue.counts
+                                                            .running >
+                                                        0
+                                                        ? ` (${renderQueue.counts.running + renderQueue.counts.queued})`
+                                                        : ""}
+                                                </button>
 
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setQueuePickerOpen((v) => !v)
-                                            }
-                                            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                                                renderQueue?.running
-                                                    ? "border-accent bg-accent/15 text-accent"
-                                                    : "border-main bg-main text-main hover:bg-secondary"
-                                            }`}
-                                            title="Xếp nhiều tập vào hàng đợi để render liên tục, xong tập nào trả video về máy ngay rồi chạy tiếp tập sau"
-                                        >
-                                            <Clapperboard className="h-3.5 w-3.5" />
-                                            Hàng đợi Render
-                                            {renderQueue &&
-                                            renderQueue.counts.queued +
-                                                renderQueue.counts.running >
-                                                0
-                                                ? ` (${renderQueue.counts.running + renderQueue.counts.queued})`
-                                                : ""}
-                                        </button>
-
-                                        {isJobRunning ? (
-                                            <button
-                                                type="button"
-                                                disabled={stopping}
-                                                onClick={() =>
-                                                    void handleStopJob()
-                                                }
-                                                className="inline-flex items-center gap-1.5 border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3 py-1 text-[11px] font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-hover-bg)] disabled:opacity-50"
-                                            >
-                                                <Square className="h-3 w-3 fill-current" />
-                                                {stopping
-                                                    ? "Đang dừng..."
-                                                    : "Stop Job"}
-                                            </button>
-                                        ) : null}
+                                                {isJobRunning ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled={stopping}
+                                                        onClick={() =>
+                                                            void handleStopJob()
+                                                        }
+                                                        className="inline-flex items-center gap-1.5 border border-[var(--danger-border)] bg-[var(--danger-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--danger-text)] transition-colors hover:bg-[var(--danger-hover-bg)] disabled:opacity-50"
+                                                    >
+                                                        <Square className="h-3 w-3 fill-current" />
+                                                        {stopping
+                                                            ? "Đang dừng..."
+                                                            : "Stop"}
+                                                    </button>
+                                                ) : null}
+                                            </div>
+                                        </div>
                                     </div>
 
                                     {queuePickerOpen ||
@@ -1568,22 +1582,13 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                         </div>
                                     ) : null}
 
-                                    {/* Persisted Pipeline Timing Metrics */}
-                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    {/* Compact Pipeline Timing Strip */}
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border border-main/70 bg-secondary/15 px-3 py-1.5 text-[11px]">
                                         {(
                                             [
-                                                {
-                                                    key: "voice",
-                                                    label: "Voice (Chuẩn Voice Lab 1.zip · 1.2x)",
-                                                },
-                                                {
-                                                    key: "stills",
-                                                    label: "Preview Gộp (12 cảnh/ảnh · Tùy chọn)",
-                                                },
-                                                {
-                                                    key: "render",
-                                                    label: "Render MP4 (Chỉ cần Voice · Không BGM)",
-                                                },
+                                                { key: "voice", label: "Voice" },
+                                                { key: "stills", label: "Preview" },
+                                                { key: "render", label: "Render MP4" },
                                             ] as const
                                         ).map((m) => {
                                             const entry =
@@ -1591,17 +1596,17 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                             return (
                                                 <div
                                                     key={m.key}
-                                                    className="flex flex-col border border-main bg-secondary/20 px-2.5 py-1.5"
+                                                    className="inline-flex items-center gap-1.5"
                                                 >
-                                                    <span className="text-[10px] font-medium text-muted">
-                                                        {m.label}
+                                                    <span className="text-[10.5px] font-medium text-muted">
+                                                        {m.label}:
                                                     </span>
                                                     <span className="font-mono text-[11px] font-semibold text-main">
                                                         {entry
                                                             ? `${(entry.durationMs / 1000).toFixed(1)}s`
                                                             : "—"}
                                                         {entry?.detail ? (
-                                                            <span className="ml-1 font-normal text-[10px] text-muted">
+                                                            <span className="ml-1 font-sans text-[10px] font-normal text-muted">
                                                                 ({entry.detail})
                                                             </span>
                                                         ) : null}
@@ -1730,6 +1735,11 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                                     id: "packaging",
                                                     label: "Âm thanh & Đóng gói",
                                                     icon: Music2,
+                                                },
+                                                {
+                                                    id: "thumbnails",
+                                                    label: `Thumbnail & YouTube (${selected.thumbnails?.length ?? 0})`,
+                                                    icon: ImageIcon,
                                                 },
                                             ] as const
                                         ).map((tab) => {
@@ -2392,12 +2402,378 @@ export function AnimatedShortsPanel({ section }: AnimatedShortsPanelProps) {
                                             </div>
                                         </div>
                                     ) : null}
+
+                                    {/* Tab 6: YouTube Thumbnails & Reusable Styles */}
+                                    {activeTab === "thumbnails" ? (
+                                        <div className="flex flex-col gap-4">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <p className="text-[11px] text-muted">
+                                                    Kho{" "}
+                                                    <strong className="text-main">
+                                                        Thumbnail YouTube 16:9 (1280×720)
+                                                    </strong>{" "}
+                                                    gắn mã Style cố định (
+                                                    <code>S01</code>–<code>S10</code>
+                                                    ). Ưng mẫu nào, bấm{" "}
+                                                    <strong className="text-main">
+                                                        Copy Style
+                                                    </strong>{" "}
+                                                    để sau này yêu cầu tạo đồng nhất cho các tập khác.
+                                                </p>
+                                                <span className="font-mono text-[10px] text-muted">
+                                                    animated-shorts/episodes/
+                                                    {selected.id}/thumbnails/
+                                                </span>
+                                            </div>
+
+                                            {(selected.thumbnails?.length ?? 0) ===
+                                            0 ? (
+                                                <div className="border border-dashed border-main bg-main p-6 text-center text-[12px] text-muted">
+                                                    Tập{" "}
+                                                    <strong className="text-main">
+                                                        {selected.id}
+                                                    </strong>{" "}
+                                                    chưa có thumbnail nào trong{" "}
+                                                    <code>
+                                                        animated-shorts/episodes/
+                                                        {selected.id}/thumbnails/
+                                                    </code>
+                                                    . Hãy yêu cầu tạo thumbnail theo mã Style bạn thích (VD: <code>S01</code>, <code>S03</code>, <code>S04</code>...).
+                                                </div>
+                                            ) : (
+                                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                                    {selected.thumbnails.map(
+                                                        (thumb) => {
+                                                            const imgUrl = `/api/animated-shorts/media/${selected.id}/thumbnail?file=${encodeURIComponent(thumb.fileName)}&v=${mediaRevision}`;
+                                                            const dlUrl = `/api/animated-shorts/media/${selected.id}/thumbnail?file=${encodeURIComponent(thumb.fileName)}&download=1`;
+                                                            const isCopied =
+                                                                copiedStyleId ===
+                                                                thumb.styleId;
+                                                            return (
+                                                                <div
+                                                                    key={
+                                                                        thumb.fileName
+                                                                    }
+                                                                    className="flex flex-col overflow-hidden border border-main bg-main"
+                                                                >
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            setLightboxThumbnail(
+                                                                                thumb,
+                                                                            )
+                                                                        }
+                                                                        className="group relative aspect-video w-full overflow-hidden border-b border-main bg-black text-left"
+                                                                        title="Bấm để xem phóng to 1280×720"
+                                                                    >
+                                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                        <img
+                                                                            src={
+                                                                                imgUrl
+                                                                            }
+                                                                            alt={
+                                                                                thumb.styleName
+                                                                            }
+                                                                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                                                        />
+                                                                        <span className="absolute left-2 top-2 border border-white/25 bg-black/75 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                                                            {
+                                                                                thumb.styleId
+                                                                            }
+                                                                        </span>
+                                                                    </button>
+                                                                    <div className="flex flex-col gap-1.5 p-3">
+                                                                        <div className="flex items-start justify-between gap-2">
+                                                                            <div className="min-w-0">
+                                                                                <div className="truncate text-[12px] font-semibold text-main">
+                                                                                    {
+                                                                                        thumb.styleName
+                                                                                    }
+                                                                                </div>
+                                                                                <div className="text-[10.5px] font-medium text-accent">
+                                                                                    {
+                                                                                        thumb.vibe
+                                                                                    }
+                                                                                </div>
+                                                                            </div>
+                                                                            <div className="flex shrink-0 items-center gap-1.5">
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() => {
+                                                                                        void navigator.clipboard?.writeText(
+                                                                                            `Làm thumbnail theo style ${thumb.styleName}`,
+                                                                                        );
+                                                                                        setCopiedStyleId(
+                                                                                            thumb.styleId,
+                                                                                        );
+                                                                                        setTimeout(
+                                                                                            () =>
+                                                                                                setCopiedStyleId(
+                                                                                                    null,
+                                                                                                ),
+                                                                                            1800,
+                                                                                        );
+                                                                                    }}
+                                                                                    className="inline-flex items-center gap-1 border border-main bg-secondary/40 px-2 py-1 text-[10px] font-semibold text-main hover:bg-secondary"
+                                                                                    title="Copy câu lệnh tái sử dụng Style này cho các tập sau"
+                                                                                >
+                                                                                    <Copy className="h-3 w-3" />
+                                                                                    {isCopied
+                                                                                        ? "Đã copy"
+                                                                                        : `Copy ${thumb.styleId}`}
+                                                                                </button>
+                                                                                <a
+                                                                                    href={
+                                                                                        dlUrl
+                                                                                    }
+                                                                                    download={`${selected.id}_${thumb.fileName}`}
+                                                                                    className="inline-flex items-center gap-1 border border-accent bg-accent px-2 py-1 text-[10px] font-semibold text-white hover:opacity-90"
+                                                                                    title="Tải ảnh PNG 1280×720 đăng YouTube"
+                                                                                >
+                                                                                    <Download className="h-3 w-3" />
+                                                                                    Tải về
+                                                                                </a>
+                                                                            </div>
+                                                                        </div>
+                                                                        {thumb.styleSpec ? (
+                                                                            <p className="text-[10.5px] leading-relaxed text-muted">
+                                                                                {
+                                                                                    thumb.styleSpec
+                                                                                }
+                                                                            </p>
+                                                                        ) : null}
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        },
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {/* 10 YouTube Titles */}
+                                            {(selected.youtubeTitles?.length ??
+                                                0) > 0 ? (
+                                                <div className="flex flex-col gap-2.5 border-t border-main pt-4">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-main">
+                                                            10 Mẫu Tiêu Đề YouTube ({selected.youtubeTitles.length})
+                                                        </h3>
+                                                        <span className="text-[10.5px] text-muted">
+                                                            Chuẩn CTR &amp; SEO tiếng Việt · Bấm Copy để dán thẳng vào YouTube Studio
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex flex-col gap-1.5">
+                                                        {selected.youtubeTitles.map(
+                                                            (item) => {
+                                                                const copyKey = `title-${item.id}`;
+                                                                const isCopied =
+                                                                    copiedStyleId ===
+                                                                    copyKey;
+                                                                return (
+                                                                    <div
+                                                                        key={
+                                                                            item.id
+                                                                        }
+                                                                        className="flex flex-wrap items-center justify-between gap-2 border border-main bg-main px-3 py-2"
+                                                                    >
+                                                                        <div className="min-w-0 flex-1">
+                                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                                <span className="border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent">
+                                                                                    {
+                                                                                        item.id
+                                                                                    }
+                                                                                </span>
+                                                                                <span className="text-[10px] font-semibold text-muted">
+                                                                                    {
+                                                                                        item.angle
+                                                                                    }
+                                                                                </span>
+                                                                                <span className="font-mono text-[10px] text-muted/80">
+                                                                                    ·{" "}
+                                                                                    {
+                                                                                        item
+                                                                                            .title
+                                                                                            .length
+                                                                                    }{" "}
+                                                                                    ký tự
+                                                                                </span>
+                                                                            </div>
+                                                                            <div className="mt-1 text-[12px] font-semibold text-main">
+                                                                                {
+                                                                                    item.title
+                                                                                }
+                                                                            </div>
+                                                                        </div>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => {
+                                                                                void navigator.clipboard?.writeText(
+                                                                                    item.title,
+                                                                                );
+                                                                                setCopiedStyleId(
+                                                                                    copyKey,
+                                                                                );
+                                                                                setTimeout(
+                                                                                    () =>
+                                                                                        setCopiedStyleId(
+                                                                                            null,
+                                                                                        ),
+                                                                                    1800,
+                                                                                );
+                                                                            }}
+                                                                            className="inline-flex shrink-0 items-center gap-1 border border-main bg-secondary/40 px-2.5 py-1 text-[10.5px] font-semibold text-main hover:bg-secondary"
+                                                                        >
+                                                                            <Copy className="h-3 w-3" />
+                                                                            {isCopied
+                                                                                ? "Đã copy"
+                                                                                : "Copy Title"}
+                                                                        </button>
+                                                                    </div>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ) : null}
+
+                                            {/* 10 YouTube Descriptions */}
+                                            {(selected.youtubeDescriptions
+                                                ?.length ?? 0) > 0 ? (
+                                                <div className="flex flex-col gap-2.5 border-t border-main pt-4">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <h3 className="text-[12px] font-semibold uppercase tracking-wide text-main">
+                                                            10 Mẫu Mô Tả YouTube ({selected.youtubeDescriptions.length})
+                                                        </h3>
+                                                        <span className="text-[10.5px] text-muted">
+                                                            Kèm Hook 2 dòng đầu, mốc thời gian Chapters thật &amp; Hashtags chuẩn
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                                        {selected.youtubeDescriptions.map(
+                                                            (item) => {
+                                                                const copyKey = `desc-${item.id}`;
+                                                                const isCopied =
+                                                                    copiedStyleId ===
+                                                                    copyKey;
+                                                                return (
+                                                                    <div
+                                                                        key={
+                                                                            item.id
+                                                                        }
+                                                                        className="flex flex-col gap-2 border border-main bg-main p-3"
+                                                                    >
+                                                                        <div className="flex items-center justify-between gap-2">
+                                                                            <div className="flex min-w-0 items-center gap-1.5">
+                                                                                <span className="border border-accent/40 bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-accent">
+                                                                                    {
+                                                                                        item.id
+                                                                                    }
+                                                                                </span>
+                                                                                <span className="truncate text-[11px] font-semibold text-main">
+                                                                                    {
+                                                                                        item.angle
+                                                                                    }
+                                                                                </span>
+                                                                            </div>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => {
+                                                                                    void navigator.clipboard?.writeText(
+                                                                                        item.description,
+                                                                                    );
+                                                                                    setCopiedStyleId(
+                                                                                        copyKey,
+                                                                                    );
+                                                                                    setTimeout(
+                                                                                        () =>
+                                                                                            setCopiedStyleId(
+                                                                                                null,
+                                                                                            ),
+                                                                                        1800,
+                                                                                    );
+                                                                                }}
+                                                                                className="inline-flex shrink-0 items-center gap-1 border border-main bg-secondary/40 px-2.5 py-1 text-[10px] font-semibold text-main hover:bg-secondary"
+                                                                            >
+                                                                                <Copy className="h-3 w-3" />
+                                                                                {isCopied
+                                                                                    ? "Đã copy"
+                                                                                    : "Copy Mô tả"}
+                                                                            </button>
+                                                                        </div>
+                                                                        <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap border border-main/60 bg-secondary/15 p-2.5 font-sans text-[11px] leading-relaxed text-main/90">
+                                                                            {
+                                                                                item.description
+                                                                            }
+                                                                        </pre>
+                                                                    </div>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
                                 </div>
                             </div>
                         )}
                     </div>
                 </div>
             </div>
+
+            {/* Lightbox for inspecting a YouTube thumbnail near-fullscreen */}
+            {selected && lightboxThumbnail !== null ? (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 sm:p-3"
+                    onClick={() => setLightboxThumbnail(null)}
+                >
+                    <div
+                        className="flex h-[82vh] w-[84vw] max-w-[1220px] flex-col border border-main bg-main shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex shrink-0 items-center justify-between border-b border-main px-3 py-2 text-[12px] font-semibold text-main">
+                            <span>
+                                {selected.id.toUpperCase()} —{" "}
+                                {lightboxThumbnail.styleName} (1280×720)
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <a
+                                    href={`/api/animated-shorts/media/${selected.id}/thumbnail?file=${encodeURIComponent(lightboxThumbnail.fileName)}&download=1`}
+                                    download={`${selected.id}_${lightboxThumbnail.fileName}`}
+                                    className="inline-flex items-center gap-1 border border-accent bg-accent px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                                >
+                                    <Download className="h-3.5 w-3.5" />
+                                    Tải PNG đăng YouTube
+                                </a>
+                                <button
+                                    type="button"
+                                    aria-label="Đóng thumbnail"
+                                    onClick={() => setLightboxThumbnail(null)}
+                                    className="inline-flex h-7 w-7 items-center justify-center border border-main bg-main text-muted hover:bg-secondary hover:text-main"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="relative flex min-h-0 flex-1 items-center justify-center bg-black p-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={`/api/animated-shorts/media/${selected.id}/thumbnail?file=${encodeURIComponent(lightboxThumbnail.fileName)}&v=${mediaRevision}`}
+                                alt={lightboxThumbnail.styleName}
+                                className="h-full w-full select-none object-contain"
+                            />
+                        </div>
+                        {lightboxThumbnail.styleSpec ? (
+                            <div className="shrink-0 border-t border-main bg-main px-4 py-2 text-[11.5px] text-muted">
+                                <strong className="text-main">
+                                    {lightboxThumbnail.vibe}:
+                                </strong>{" "}
+                                {lightboxThumbnail.styleSpec}
+                            </div>
+                        ) : null}
+                    </div>
+                </div>
+            ) : null}
 
             {/* Lightbox for inspecting a 12-scene preview contact sheet near-fullscreen */}
             {selected && lightboxSheet !== null ? (

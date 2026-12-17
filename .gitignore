@@ -58,6 +58,8 @@ animated-shorts/out/
 animated-shorts/public/
 animated-shorts/episodes/*/out/
 animated-shorts/episodes/*/stills/
+animated-shorts/episodes/*/thumbnails/*.png
+animated-shorts/episodes/*/thumbnails/*.jpg
 animated-shorts/episodes/*/preview/
 animated-shorts/episodes/*/qc/
 animated-shorts/episodes/*/*.mp4

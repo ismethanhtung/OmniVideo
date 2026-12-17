@@ -9,6 +9,7 @@ import {
   listAnimatedShortsEpisodes,
   resolveAnimatedShortMediaPath,
   resolveAnimatedShortPreviewSheetPath,
+  resolveAnimatedShortThumbnailPath,
   stripEpisodeFromRootTsx,
   updateAnimatedShortEpisode,
 } from "./repository";
@@ -188,6 +189,21 @@ describe("animated-shorts repository", () => {
     expect(updatedRoot).toContain('id="Short"');
     expect(updatedRoot).not.toContain("Short2");
     expect(deleteAnimatedShortEpisode("../etc", tmpDir)).toBeNull();
+  });
+
+  it("reads episode thumbnails with manifest style metadata and rejects traversal", () => {
+    const ep = getAnimatedShortEpisode("ep49");
+    expect(ep).not.toBeNull();
+    expect(ep?.thumbnails.length).toBeGreaterThanOrEqual(10);
+    expect(ep?.thumbnails[0]?.styleId).toBe("S01");
+    expect(ep?.thumbnails[0]?.styleName).toContain("S01");
+    expect(ep?.youtubeTitles.length).toBe(10);
+    expect(ep?.youtubeDescriptions.length).toBe(10);
+
+    const resolved = resolveAnimatedShortThumbnailPath("ep49", "S01_bilibili_noir.png");
+    expect(resolved?.contentType).toBe("image/png");
+    expect(resolveAnimatedShortThumbnailPath("ep49", "../secret.png")).toBeNull();
+    expect(resolveAnimatedShortThumbnailPath("ep49", "bad.sh")).toBeNull();
   });
 
   it("enforces 100% episode isolation across the real workspace (zero ../ep* imports & safe Root.tsx removal for every episode)", () => {

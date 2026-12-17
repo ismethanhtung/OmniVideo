@@ -1,5 +1,109 @@
 # OmniVideo Changelog
 
+## P1-AUDIO-207 — Thử Turbo với lời tỏ tình
+
+Đã xuất 16 bản đọc và một lượt B4 bổ sung, kèm trang nghe theo từng đoạn và bảng điểm.
+
+## P1-AUDIO-206 — So sánh Turbo
+
+Xuất cục bộ 16 bản đọc, 4 mẫu gốc, trang nghe và CSV. D1 có điểm cosine cao nhất trên câu thử.
+
+## P1-AUDIO-205 — Kiểm tra Turbo trực tiếp
+
+Đã tạo hai bản đọc cục bộ từ MP3. Với cùng mẫu 7 giây và cùng cấu hình, WAV của SDK và lab trùng từng byte.
+
+## 0.11.173 — P1-AUDIO-204 · VieNeu Turbo
+
+- Changed · VieNeu chỉ chạy Turbo FP32, ẩn hồ sơ Nano cũ. ZeroTTS vẫn dùng để so sánh.
+- Fixed · Dùng SDK Turbo trực tiếp để mã hóa mẫu, tắt khử nhiễu mặc định và bỏ atempo ở 1×.
+- Notes · Tạo lại giọng từ MP3 gốc để áp dụng. Xem [hướng dẫn](../docs/vieneu-lab.md).
+
+## 0.11.172 — P1-AUDIO-203 · ZeroTTS M1
+
+- Added · Hàng đợi tác vụ trong dịch vụ và [số đo M1](../docs/zerotts-m1.md).
+- Changed · Dùng lại model cục bộ, đọc đặc trưng giọng một lần mỗi yêu cầu, giới hạn 2 luồng ONNX và tắt chờ bận.
+- Fixed · Không chạy lại qua CLI sau khi daemon xử lý lỗi. Dọn tệp tạm khi dùng daemon.
+- Notes · Giữ nguyên cấu hình giọng Animated Shorts.
+
+## 0.11.171 — P1-AUDIO-202 · Tạo giọng từ MP3
+
+- Added · Chọn đoạn, nghe trước và lưu giọng trực tiếp bằng VieNeu, không cần lời đọc hay ZIP. Nghe A/B bản gốc và bản giảm âm gắt.
+- Changed · Tốc độ mặc định lab 1×. ZeroTTS nằm trong mục so sánh tùy chọn.
+- Fixed · Bổ sung khử nhiễu mẫu, bỏ khoảng lặng ở mép và giữ biên độ dự phòng khi chuyển đổi WAV.
+- Notes · [Hướng dẫn](../docs/vieneu-lab.md). Giọng cũ giữ nguyên, không bảo đảm hết rè trên mọi mẫu.
+
+## 0.11.170 — P1-AUDIO-201 · VieNeu Voice Lab
+
+- Added · Lab cục bộ Nano/Turbo, lưu đặc trưng giọng MP3/WAV, so sánh ZeroTTS, xuất WAV 48 kHz, đo RTF và RAM.
+- Changed · Thêm mục VieNeu riêng với giới hạn tác vụ, thời gian, nhiệt và bộ nhớ.
+- Fixed · Ghim tokenizers 0.22.2 cho API encode của Turbo.
+- Notes · Không thay đổi giọng mặc định Animated Shorts. Xem [hướng dẫn](../docs/vieneu-lab.md).
+
+## FAST-VIDEO-165 — Con cáo và chùm nho
+
+Viết lại tập `sour-grapes` theo lời kể của con gái. Bản dựng 3 phút 35 giây có 24 cảnh, gồm hai trang minh họa động và bốn hồi với góc máy riêng. Phụ đề theo nhịp đọc, chưa có âm thanh. Bổ sung kiểm thử thứ tự cảnh, phụ đề và metadata.
+
+## FAST-VIDEO-164 — Hai phim thử Animated Shorts
+
+Thêm May rủi đạo đức và Màu men cũ, hai bản 3D độc lập dài khoảng 50 giây, có phụ đề và hai ảnh tổng hợp mỗi phim.
+
+## FAST-VIDEO-163 — Nghiên cứu Animated Shorts mẫu 6
+
+Thêm bản lời Hoa–Việt từ phụ đề, phân tích kịch bản và dàn dựng theo thời gian, đối chiếu ep42–48 và cập nhật skill 3D.
+
+## FAST-VIDEO-162 — Chỗ trống bên cạnh
+
+Thêm đoạn thử 3D 46 giây về việc mong người khác tự đoán điều mình cần. Bản xem thử có phụ đề và chưa có giọng vì thiếu model ZeroTTS cục bộ.
+
+## FAST-VIDEO-161 — Tinh chỉnh nhịp hình Animated Shorts
+
+Dùng mốc lời đọc cho phụ đề ngắn ở ep51–52 và thêm hai góc cận theo nhịp lời ở phần mở đầu ep51. Đã xuất đoạn so sánh 17 giây.
+
+## FAST-VIDEO-160 — Bắp giải thích
+
+Dựng bản xem thử 2D 52 giây “Qua cửa, quên mất?” với nhân vật Bắp và phụ đề theo từng ý. Phần giọng chờ model ZeroTTS cục bộ.
+
+## FAST-AUDIO-197 - Music Studio (2026-12-15)
+
+Thêm demo acoustic violin dựng lại từ cao độ ước lượng của bản live E Là Không Thể. Sau đó gỡ tệp demo theo yêu cầu.
+
+## FAST-AUDIO-196 - Music Studio (2026-12-14)
+
+Thêm bản acoustic violin nguyên tác Mưa Qua Hiên Vắng.
+
+## FAST-AUDIO-195 - Music Studio (2026-12-14)
+
+Thêm nhạc đệm tách từ E Là Không Thể của Anh Quân Idol tại Chốn Tìm Show, giữ nguyên bản thu gốc.
+
+## FAST-AUDIO-194 - Music Studio (2026-12-14)
+
+Thêm 5 bản violin pop không lời lấy cảm hứng từ 1.mp3 vào public/musics, từ 01-mua-he-con-vuong đến 05-hen-o-mua-sau.
+
+## FAST-VIDEO-148 - Add 10 YouTube Titles (T01–T10) & 10 SEO Descriptions (D01–D10) to Thumbnail & YouTube Tab
+
+- Bumped app version to `0.11.169`.
+- **Added**:
+  - Extended `AnimatedShortEpisode` (`src/lib/animated-shorts/repository.ts`) and `animated-shorts/episodes/ep49/thumbnails/manifest.json` with **10 curated YouTube Titles (`T01`–`T10`)** and **10 YouTube SEO Descriptions (`D01`–`D10`)** using EP49's exact 4-Act chapter timestamps (`00:00`, `00:47`, `01:34`, `02:24`).
+  - Rendered both sections right inside the **Thumbnail & YouTube** tab of `src/features/animated-shorts/animated-shorts-panel.tsx` with angle badges, character counts, and 1-click Copy buttons.
+- **Verified**: `npx tsc --noEmit` + `npx vitest run src/lib/animated-shorts/` + `npm run guard:version`.
+
+## FAST-VIDEO-147 - Add YouTube Thumbnail Tab & Reusable 10-Style Thumbnail Engine (S01–S10) with EP49 Showcase
+
+- Bumped app version to `0.11.168`.
+- **Added**:
+  - New **Thumbnail** tab in `src/features/animated-shorts/animated-shorts-panel.tsx` displaying 16:9 YouTube thumbnails (1280×720) per episode with Style ID badges (`S01`–`S10`), style specifications, 1-click Copy Style prompt, 1-click PNG download, and full-screen Lightbox preview.
+  - Thumbnail repository & media serving support in `src/lib/animated-shorts/repository.ts` (`AnimatedShortThumbnailItem`, `resolveAnimatedShortThumbnailPath`) and `src/app/api/animated-shorts/media/[id]/[type]/route.ts` (`type=thumbnail`).
+  - Reusable 10-Style YouTube Thumbnail Engine (`animated-shorts/scripts/generate-thumbnails.mjs`) and generated all 10 distinct 1280×720 styled thumbnails (`S01`–`S10` + `manifest.json`) for `ep49`.
+- **Verified**: `npx tsc --noEmit` + `npx vitest run src/lib/animated-shorts/` + `npm run guard:version`.
+
+## FAST-UX-041 - Add Sticky Scrollable Episodes Sidebar & Declutter Animated Shorts Studio Toolbar
+
+- Bumped app version to `0.11.167`.
+- **Improved**:
+  - Made the left `Episodes` / `Kho` sidebar in `src/features/animated-shorts/animated-shorts-panel.tsx` sticky (`lg:sticky lg:top-4 lg:max-h-[calc(100vh-140px)]`) with an independent scrollable list (`overflow-y-auto`) and pinned search bar so 34+ episodes no longer stretch the page infinitely.
+  - Reorganized the episode header, 2-row pipeline control bar (Row 1: Voice + 2 Ảnh Preview; Row 2: Render MP4 + EC2/Local + Hàng đợi + Stop), and condensed the 3 tall timing cards into a single compact inline metrics strip.
+- **Verified**: `npx tsc --noEmit` + `npx vitest run src/lib/animated-shorts/` + `npm run guard:version`.
+
 ## FAST-VIDEO-146 - Default Animated Shorts Render Quality to Balanced (`fast` / `crf=22`) for Cooler, Faster M1 Renders
 
 - Bumped app version to `0.11.166`.

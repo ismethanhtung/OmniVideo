@@ -5,6 +5,7 @@ import {
   resolveAnimatedShortMediaPath,
   resolveAnimatedShortPreviewSheetPath,
   resolveAnimatedShortStillPath,
+  resolveAnimatedShortThumbnailPath,
   type AnimatedShortMediaType,
 } from "@/lib/animated-shorts/repository";
 
@@ -22,6 +23,27 @@ export async function GET(
   context: { params: Promise<{ id: string; type: string }> },
 ) {
   const { id, type } = await context.params;
+
+  if (type === "thumbnail") {
+    const url = new URL(req.url);
+    const file = url.searchParams.get("file")?.trim() || "";
+    const download = url.searchParams.get("download") === "1";
+    const resolvedThumb = resolveAnimatedShortThumbnailPath(id, file);
+    if (!resolvedThumb) {
+      return NextResponse.json({ ok: false, error: "Thumbnail not found" }, { status: 404 });
+    }
+    const buf = fs.readFileSync(resolvedThumb.filePath);
+    return new NextResponse(new Uint8Array(buf), {
+      status: 200,
+      headers: {
+        "Content-Type": resolvedThumb.contentType,
+        "Cache-Control": "no-store",
+        ...(download
+          ? { "Content-Disposition": `attachment; filename="${id}_${file}"` }
+          : {}),
+      },
+    });
+  }
 
   if (type === "still") {
     const url = new URL(req.url);

@@ -3,5 +3,10 @@
     "durationMs": 100057,
     "updatedAt": "2026-12-09T09:45:11.170Z",
     "detail": "EC2 GPU · zerotts:1.zip"
+  },
+  "render": {
+    "durationMs": 168163,
+    "updatedAt": "2026-12-11T06:06:01.776Z",
+    "detail": "Balanced 720p · 123.0 MB"
   }
 }

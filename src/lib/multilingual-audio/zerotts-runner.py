@@ -437,7 +437,20 @@ def resolve_local_model_dir(model_id="zeroweight-ai/ZeroTTS", revision=None):
         source = candidate.resolve()
     else:
         import zerotts.hub as zerotts_hub
-        source = Path(zerotts_hub.resolve_model_dir(str(model_id), revision=revision)).resolve()
+        source = None
+        if model_id == "zeroweight-ai/ZeroTTS" and revision is None:
+            # Reuse the installed snapshot without a network check on each CLI run.
+            try:
+                cached = zerotts_hub.resolve_model_dir(model_id, local_files_only=True)
+                zerotts_hub.load_config(cached)
+                source = Path(cached).resolve()
+            except (OSError, ValueError, ImportError):
+                local = Path(__file__).resolve().parents[3] / ".vendor" / "vieneu"
+                if (local / "zero.ready").is_file():
+                    zerotts_hub.load_config(local / "zero")
+                    source = local / "zero"
+        if source is None:
+            source = Path(zerotts_hub.resolve_model_dir(str(model_id), revision=revision)).resolve()
 
     if not find_symlinked_entries(source):
         return source
@@ -459,13 +472,27 @@ def get_or_create_tts(model_id="zeroweight-ai/ZeroTTS"):
     os.makedirs(zerotts.voices.USER_VOICES_DIR, exist_ok=True)
 
     from zerotts import ZeroTTS
-    threads = min(4, max(1, os.cpu_count() or 4))
+    import onnxruntime as ort
+    from unittest.mock import patch
+
+    threads = min(2, os.cpu_count() or 1)
     _GLOBAL_TTS_MODEL_DIR = resolve_local_model_dir(model_id)
-    _GLOBAL_TTS_INSTANCE = ZeroTTS.from_pretrained(
-        str(_GLOBAL_TTS_MODEL_DIR),
-        intra_op_num_threads=threads,
-        warmup=False,
-    )
+    # ZeroTTS 0.1.2 creates separate ORT pools for each graph, including
+    # the decoder. Sleeping between calls avoids idle pools competing on M1.
+    original_options = ort.SessionOptions
+
+    def quiet_options():
+        options = original_options()
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        return options
+
+    # The dedicated runner loads one model before serving requests.
+    with patch.object(ort, "SessionOptions", quiet_options):
+        _GLOBAL_TTS_INSTANCE = ZeroTTS.from_pretrained(
+            str(_GLOBAL_TTS_MODEL_DIR),
+            intra_op_num_threads=threads,
+            warmup=False,
+        )
     return _GLOBAL_TTS_INSTANCE
 
 
@@ -605,6 +632,9 @@ def synthesize_speech(
                 emb = emb[None, :, :]
             actual_voice = emb
 
+    # Resolve a pack once, rather than reopening voice.npz for every sentence.
+    if isinstance(actual_voice, str):
+        actual_voice = tts.resolve_voice(actual_voice)
     effective_cfg = max(0.5, float(cfg_scale))
 
     # Intelligent chunking for long-form synthesis:
@@ -752,6 +782,9 @@ def synthesize_shots_batch(
                 emb = emb[None, :, :]
             actual_voice = emb
 
+    # Resolve a pack once, rather than reopening voice.npz for every sentence.
+    if isinstance(actual_voice, str):
+        actual_voice = tts.resolve_voice(actual_voice)
     effective_cfg = max(0.5, float(cfg_scale))
     sampling_kwargs = {
         "voice": actual_voice,

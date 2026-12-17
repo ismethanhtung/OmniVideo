@@ -80,6 +80,12 @@ Use this skill whenever creating a **full-length (1–4 min) 16:9 Psychology / P
 
 ---
 
+## Reference 6 · Writing and directing a psychology film
+
+Read the [Reference 6 direction notes](../../../docs/domains/animated-shorts-reference-6-direction.md) when planning an original film in this style. Begin with a lived contradiction, show the mechanism that keeps it going, test it in a situation where the stakes rise, and end with an image that changes the meaning of the opening. Give the viewer a small action they can picture and room for the result to differ.
+
+In the storyboard, name what the image adds, where the eye goes first, and which action, foreground object or lighting change carries the beat. Use the relevant ep42–48 sequence as a baseline for staging depth and continuity. Return to a set or prop when its meaning changes visibly. Inspect motion and narration at a key cut, a prop interaction and the return of a motif, in addition to the two contact sheets. A caption-only preview can establish composition, while judging spoken timing requires the voice track.
+
 ## 1. The 7 Non-Negotiable Pillars of Authentic *灵魂手术刀Ling* Craft
 
 Everything that separates an award-worthy, deeply moving *灵魂手术刀Ling* film (`ep21`, `1.mp4`–`4.mp4`) from sterile CGI or cheap flat cartoons:
@@ -133,8 +139,8 @@ Split sets cleanly by act and invest **deep real-world architectural & lived-in 
 - Register `<Composition id="ShortN" ... />` and `<Composition id="StillsN" durationInFrames={400} ... />` in `animated-shorts/src/Root.tsx`.
 
 ### Step 3 — Multi-Beat Acting & Subtitles Inside Every Shot
-- Sync **2–3 subtitle beats per shot** (`SHOT_SUBS[i]`) directly to normalized shot time `u` so subtitles flip right on emotional turns.
-- Pair every visual beat (`u = 0.45`) across **Face (`snap: 0.06`) + Pose (`snap: 0.10`) + Head Pop (`addHeadPop(pose, beatPop(u, 0.45))`) + 2D FX (`SoundRings` / `SpeedLines` / `WhiteFlash` / `IrritationOrbs`)**.
+- Build short subtitle cues from ZeroTTS word timing, using buildNarrationCues and narrationAt as in ep51–52. Check Vietnamese phrase breaks on screen.
+- Schedule the significant reaction or prop action at the spoken idea it supports. Use face, pose, camera and light changes selectively. A held gaze can be the action. Use a cut or accent when the viewer needs new information.
 
 ### Step 4 — Mandatory Visual QC Loop BEFORE Full MP4 Render
 1. Run `tsc --noEmit` (must have 0 errors in touched modules).

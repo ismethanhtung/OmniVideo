@@ -88,6 +88,8 @@ import {
   SurrealDawnTrainOverHealingMirrorGardenSet,
 } from "./setsAct4";
 import { shotSpans51 } from "./spans";
+import timing from "../../episodes/ep51/timing.json";
+import { buildNarrationCues, narrationAt } from "../engine/ling/narrationCues";
 
 export interface Episode51Props {
   captions?: boolean;
@@ -129,119 +131,14 @@ const WovenScarfAccessory: React.FC<{
   </group>
 );
 
-const SHOT_SUBS: Array<Array<{ at: number; text: string }>> = [
-  [
-    { at: 0, text: "Không giờ mười tám phút sáng giữa lòng khu chung cư bốn mặt khép kín như một chiếc giếng sâu," },
-    { at: 0.48, text: "hàng chục ô cửa sổ vẫn thức cùng thứ ánh sáng xanh lạnh lẽo hắt ra từ màn hình nhỏ." },
-  ],
-  [
-    { at: 0, text: "Phía sau những song sắt bình yên có ấm nước đang reo và đôi dép đi trong nhà xếp ngay ngắn," },
-    { at: 0.48, text: "một người hàng xóm hiền lành vừa bưng cốc trà nóng vừa khẽ búng một viên sỏi sáng nhỏ ra ngoài bóng tối." },
-  ],
-  [
-    { at: 0, text: "Tâm lý học xã hội gọi đó là sự khuếch tán trách nhiệm tập thể:" },
-    { at: 0.46, text: "khi hậu quả bị chia nhỏ cho một trăm bàn tay ẩn danh, mỗi người chỉ thấy trên ngón tay mình một hạt bụi nhẹ tênh." },
-  ],
-  [
-    { at: 0, text: "Ở phòng bên cạnh, một người vừa hỏi thăm gia đình xong cũng tiện tay thả thêm một lời châm chọc qua bậu cửa," },
-    { at: 0.50, text: "yên tâm rằng mình chỉ góp một tiếng nói rất nhỏ cho lẽ phải." },
-  ],
-  [
-    { at: 0, text: "Họ không nhìn thấy trong khoảng không đặc quánh giữa tâm tưởng," },
-    { at: 0.46, text: "một trăm đốm lửa vô hại ấy đang xoáy tụ lại thành tảng thiên thạch xám nặng hàng tấn treo thẳng trên đầu một người." },
-  ],
-  [
-    { at: 0, text: "Dưới đáy sân lát đá ướt mưa, mái hiên gỗ của sạp sửa ô và hoa khô gãy sập trong đêm vắng," },
-    { at: 0.50, text: "bỏ lại người thợ già co ro giữa những nhành hoa dập nát mà không biết ngước lên cầu cứu ô cửa nào." },
-  ],
-  [
-    { at: 0, text: "Sáng hôm sau trước tiệm bánh mì thơm mùi bơ nướng ngay đầu ngõ," },
-    { at: 0.48, text: "chính những bàn tay đêm qua lại lịch sự giữ cửa cho nhau rồi dừng bước thương cảm nhìn sạp gỗ tan hoang." },
-  ],
-  [
-    { at: 0, text: "Bên bàn điểm tâm đầy bụi nắng ấm, những chiếc điện thoại nằm úp cạnh tách trà sứ trắng tinh," },
-    { at: 0.50, text: "và người ta thở dài hỏi nhau kẻ nào trên đời lại có thể tàn nhẫn với một người già đến thế." },
-  ],
-  [
-    { at: 0, text: "Albert Bandura gọi đó là cơ chế ngắt kết nối đạo đức:" },
-    { at: 0.46, text: "khi tội lỗi được pha loãng xuống mức một phần trăm, con người dễ dàng khoác áo người tốt mà không chút cắn rứt." },
-  ],
-  [
-    { at: 0, text: "Giống như giữa khán phòng đá tròn mênh mông, một trăm bóng người không mặt chỉ khẽ tựa một đầu ngón tay lên vòng sắt," },
-    { at: 0.52, text: "nhưng hợp lực của trăm cái chạm êm ái ấy lại xô quả lắc sắt nghiền nát chiếc đèn nhỏ." },
-  ],
-  [
-    { at: 0, text: "Trong hành lang của những bồn rửa sứ trắng trôi lơ lửng, ai cũng mải miết kỳ cọ đôi tay dưới làn nước trong veo," },
-    { at: 0.50, text: "chẳng hay những dòng mực đen vô hình vẫn âm thầm chảy gom xuống mặt nước gương dưới chân." },
-  ],
-  [
-    { at: 0, text: "Phép thuật tàn nhẫn của đám đông ẩn danh chỉ sụp đổ khi có một người dám bước ra khỏi hàng ngũ," },
-    { at: 0.48, text: "thu hồi viên sỏi của mình và nhìn thẳng vào vết thương có thật của một con người bằng xương bằng thịt." },
-  ],
-  [
-    { at: 0, text: "Qua khe ván nứt của sạp nhỏ lúc chiều buông, đôi tay gầy guộc của bác Tâm vẫn run rẩy tra keo vào mảnh kính đèn vỡ," },
-    { at: 0.52, text: "giữa những chiếc ô cũ của khách gửi sửa còn treo ngay ngắn trên tường." },
-  ],
-  [
-    { at: 0, text: "Trên căn phòng tầng ba nhìn xuống giếng trời, Khánh lặng lẽ úp mặt chiếc điện thoại đang cuộn trào lời phán xét xuống bàn," },
-    { at: 0.52, text: "rồi nhấc chiếc đèn bão bằng đồng còn ấm hơi tay lên khỏi giá gỗ." },
-  ],
-  [
-    { at: 0, text: "Giữa cây cầu sương mù phủ đầy đám đông xám đang giương cao những mảnh sáng lạnh như khiên chắn," },
-    { at: 0.50, text: "bước chân một người cầm ngọn đèn vàng đi ngược chiều trông lẻ loi nhưng sáng rõ đến kỳ lạ." },
-  ],
-  [
-    { at: 0, text: "Từng bậc cầu thang đá mài ngoài trời ướt đẫm mưa đêm vang lên tiếng giày thật chậm," },
-    { at: 0.48, text: "đưa một người rời khỏi độ cao an toàn của những phán xét để chạm xuống mặt sân lạnh buốt dưới đáy giếng." },
-  ],
-  [
-    { at: 0, text: "Khoảnh khắc tán ô xám lam nghiêng sang che khuất cơn mưa trên vai người thợ già đang quỳ nhặt mảnh gỗ vỡ," },
-    { at: 0.50, text: "vài ô cửa sổ xanh lạnh trên tầng cao bỗng khựng lại rồi lặng lẽ tắt phụt ánh đèn." },
-  ],
-  [
-    { at: 0, text: "Trong miền tâm tưởng tối sầm những tàn sỏi rơi muộn," },
-    { at: 0.46, text: "chỉ một vòng ô sáng ấm đứng chắn bên cạnh cũng đủ làm những mảnh đá sắc lạnh hóa thành đom đóm hiền hòa." },
-  ],
-  [
-    { at: 0, text: "Đêm tạnh mưa dưới ánh đèn bão đặt trên thùng gỗ, một người trẻ bê từng tấm ván thông mới đến phụ đóng lại khung hiên," },
-    { at: 0.52, text: "để tiếng búa gõ nhịp nhàng khâu lại khoảng sân vừa rách." },
-  ],
-  [
-    { at: 0, text: "Bên xe mì khuya bốc khói ấm nơi đầu hẻm vắng, họ ngồi đối diện nhau qua chiếc bàn gấp nhỏ," },
-    { at: 0.48, text: "nhận ra hơi ấm của một bát nước dùng trao tận tay có sức cứu rỗi hơn vạn lời đạo lý trên mạng." },
-  ],
-  [
-    { at: 0, text: "Như chuyến tàu bình minh lướt êm qua mặt biển gương trôi đầy cánh hoa và thuyền giấy sáng đèn," },
-    { at: 0.50, text: "những viên sỏi lạnh nằm dưới đáy nước hôm qua bắt đầu nhường chỗ cho những mầm sáng dịu dàng." },
-  ],
-  [
-    { at: 0, text: "Khi sương sớm vừa tan trước mái hiên gỗ thơm mùi nhựa thông mới, người hàng xóm tầng hai bưng khay trà nóng bước qua vòm cửa," },
-    { at: 0.52, text: "cúi đầu đặt chén trà ấm bằng đôi mắt biết hổ thẹn thật sự." },
-  ],
-  [
-    { at: 0, text: "Nắng mai chạm qua khung gỗ mới chạm vào đôi mắt long lanh nhắc mỗi chúng ta rằng:" },
-    { at: 0.48, text: "không có viên sỏi nào là vô tội một khi nó rời khỏi tay mình để bay về phía lòng tự trọng của người khác." },
-  ],
-  [
-    { at: 0, text: "Trước khi hòa tay vào một cơn giận tập thể ngọt ngào, hãy mở tung cánh cửa chớp đón ánh nắng thật" },
-    { at: 0.50, text: "để nhớ rằng phía dưới mỗi màn hình luôn là một mái hiên đời người rất dễ vỡ." },
-  ],
-];
-
-const getShotSub = (idx: number, u: number) => {
-  const list = SHOT_SUBS[idx] ?? [];
-  let cur = "";
-  for (const item of list) {
-    if (u >= item.at) cur = item.text;
-  }
-  return cur;
-};
+const narrationCues = timing.shots.map(({ words }) => buildNarrationCues(words));
 
 type ShotFC = React.FC<{ q: RenderQuality; dur: number }>;
 
 /** Shot 01 — Multi-Waypoint Vertical Crane Dive Into Midnight Four-Sided Courtyard Well (ZERO Balcony Occlusion, ZERO Counter Clipping!) */
 const S01: ShotFC = ({ q, dur }) => {
-  const { t, u } = useShot(dur);
+  const { t, u, frame, fps } = useShot(dur);
+  const onReaction = frame >= Math.round(5.322 * fps);
   const tamFace = sampleFaceTimeline(
     [
       { at: 0, face: FACES.wistfulNostalgia },
@@ -268,8 +165,8 @@ const S01: ShotFC = ({ q, dur }) => {
       look={G(midnightCourtyardWellCraneLook)}
       quality={q}
       dur={dur}
-      focus={3.8}
-      cam={{
+      focus={onReaction ? 1.67 : 3.8}
+      cam={onReaction ? { from: [0.31, 1.52, -0.60], lookFrom: [0, 1.42, -2.26], fov: 36, sway: 0.04 } : {
         waypoints: [
           { at: 0.0, pos: [0.22, 6.25, 3.82], look: [0.0, 2.45, -2.85], fov: 52 },
           { at: 0.50, pos: [0.16, 3.25, 3.12], look: [0.0, 1.38, -2.26], fov: 49 },
@@ -296,7 +193,9 @@ const S01: ShotFC = ({ q, dur }) => {
 
 /** Shot 02 — Cozy Kettle Room: Multi-Beat `choreographPath` + Locked `rightHandMug` `<CarriedProp>` Casual Pebble Flick */
 const S02: ShotFC = ({ q, dur }) => {
-  const { t, u } = useShot(dur);
+  const { t, u, frame, fps } = useShot(dur);
+  const releaseFrame = Math.round((14.341 - timing.shots[1].start) * fps);
+  const onGesture = frame >= releaseFrame;
   const loc = choreographPath(
     [
       { at: 0.0, pos: [-1.18, 0, -0.82], pose: POSES.idle },
@@ -319,8 +218,8 @@ const S02: ShotFC = ({ q, dur }) => {
       look={G(cozyKettleRoomCobaltWindowLook)}
       quality={q}
       dur={dur}
-      focus={3.1}
-      cam={{
+      focus={onGesture ? 1.85 : 3.1}
+      cam={onGesture ? { from: [1.02, 1.40, 0.28], lookFrom: [0.23, 1.35, -1.46], fov: 39, sway: 0.04 } : {
         waypoints: [
           { at: 0.0, pos: [-0.88, 1.46, 2.38], look: [-0.96, 1.14, -1.24], fov: 48 },
           { at: 0.52, pos: [-0.26, 1.42, 2.08], look: [0.08, 1.16, -1.48], fov: 46 },
@@ -329,7 +228,7 @@ const S02: ShotFC = ({ q, dur }) => {
         sway: 0.08,
       }}
     >
-      <CozyKettleRoomWindowPebbleFlickSet time={t} u={u} />
+      <CozyKettleRoomWindowPebbleFlickSet time={t} u={u} releaseAt={releaseFrame / Math.max(1, dur - 1)} />
       <OrganicStickman3D
         pos={loc.pos}
         rotY={loc.rotY}
@@ -1648,14 +1547,14 @@ const ShotWithSub: React.FC<{ idx: number; q: RenderQuality; dur: number; captio
 }) => {
   const Comp = SHOTS[idx];
   const { fps } = useVideoConfig();
-  const { u } = useShot(dur);
-  const sub = getShotSub(idx, u);
+  const frame = useCurrentFrame();
+  const sub = narrationAt(narrationCues[idx] ?? [], frame, fps, timing.shots[idx]?.start ?? 0);
   return (
     <AbsoluteFill>
       <OnTwos step={fps > 15 ? 2 : 1}>
         <Comp q={q} dur={dur} />
       </OnTwos>
-      {captions && sub ? <LingSubtitle text={sub} bottom={28} /> : null}
+      {captions && sub ? <LingSubtitle text={sub} bottom={28} size={31} /> : null}
     </AbsoluteFill>
   );
 };

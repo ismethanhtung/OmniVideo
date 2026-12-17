@@ -51,6 +51,28 @@ export type AnimatedShortMetrics = Partial<
   Record<"voice" | "sound" | "stills" | "render", AnimatedShortActionMetric>
 >;
 
+export type AnimatedShortThumbnailItem = {
+  fileName: string;
+  styleId: string;
+  styleName: string;
+  vibe: string;
+  styleSpec: string;
+  headline: string;
+  sourceShots?: number[];
+};
+
+export type AnimatedShortYoutubeTitleItem = {
+  id: string;
+  angle: string;
+  title: string;
+};
+
+export type AnimatedShortYoutubeDescriptionItem = {
+  id: string;
+  angle: string;
+  description: string;
+};
+
 export type AnimatedShortEpisode = {
   id: string;
   title: string;
@@ -67,6 +89,9 @@ export type AnimatedShortEpisode = {
   hasBed: boolean;
   stillShotIds: number[];
   previewSheetCount: number;
+  thumbnails: AnimatedShortThumbnailItem[];
+  youtubeTitles: AnimatedShortYoutubeTitleItem[];
+  youtubeDescriptions: AnimatedShortYoutubeDescriptionItem[];
   shotCount: number;
   totalSeconds: number;
   wordCount: number;
@@ -225,6 +250,50 @@ export function getAnimatedShortEpisode(
     stillShotIds.sort((a, b) => a - b);
   }
 
+  const thumbnailsDir = path.join(epDir, "thumbnails");
+  const thumbnails: AnimatedShortThumbnailItem[] = [];
+  let youtubeTitles: AnimatedShortYoutubeTitleItem[] = [];
+  let youtubeDescriptions: AnimatedShortYoutubeDescriptionItem[] = [];
+  if (fs.existsSync(thumbnailsDir) && fs.statSync(thumbnailsDir).isDirectory()) {
+    const manifest = readJsonSafe<{
+      items?: AnimatedShortThumbnailItem[];
+      youtubeTitles?: AnimatedShortYoutubeTitleItem[];
+      youtubeDescriptions?: AnimatedShortYoutubeDescriptionItem[];
+    }>(path.join(thumbnailsDir, "manifest.json"));
+    if (Array.isArray(manifest?.youtubeTitles)) {
+      youtubeTitles = manifest.youtubeTitles;
+    }
+    if (Array.isArray(manifest?.youtubeDescriptions)) {
+      youtubeDescriptions = manifest.youtubeDescriptions;
+    }
+    const byFile = new Map<string, AnimatedShortThumbnailItem>();
+    for (const item of manifest?.items ?? []) {
+      if (item && typeof item.fileName === "string") {
+        byFile.set(item.fileName, item);
+      }
+    }
+    const imageFiles = fs
+      .readdirSync(thumbnailsDir)
+      .filter((f) => /\.(png|jpe?g|webp)$/i.test(f))
+      .sort();
+    for (const fileName of imageFiles) {
+      const meta = byFile.get(fileName);
+      if (meta) {
+        thumbnails.push(meta);
+      } else {
+        const stem = fileName.replace(/\.(png|jpe?g|webp)$/i, "");
+        thumbnails.push({
+          fileName,
+          styleId: stem.split("_")[0] || stem,
+          styleName: stem,
+          vibe: "Custom Thumbnail",
+          styleSpec: "",
+          headline: "",
+        });
+      }
+    }
+  }
+
   const totalSeconds = timing?.total ?? 0;
   const wordCount = shots.reduce(
     (sum, s) => sum + s.text.trim().split(/\s+/).filter(Boolean).length,
@@ -249,6 +318,9 @@ export function getAnimatedShortEpisode(
     hasBed,
     stillShotIds,
     previewSheetCount,
+    thumbnails,
+    youtubeTitles,
+    youtubeDescriptions,
     shotCount: shots.length,
     totalSeconds,
     wordCount,
@@ -412,6 +484,36 @@ export function resolveAnimatedShortPreviewSheetPath(
     `preview_sheet_${sheetIndex}.png`,
   );
   return fs.existsSync(p) ? p : null;
+}
+
+export function resolveAnimatedShortThumbnailPath(
+  id: string,
+  fileName: string,
+  baseDir = process.cwd(),
+): { filePath: string; contentType: string } | null {
+  if (
+    !isValidEpisodeId(id) ||
+    !/^[a-zA-Z0-9._-]+\.(png|jpe?g|webp)$/i.test(fileName) ||
+    fileName.includes("..")
+  ) {
+    return null;
+  }
+  const p = path.join(
+    getAnimatedShortsRoot(baseDir),
+    "episodes",
+    id,
+    "thumbnails",
+    fileName,
+  );
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return null;
+  const ext = path.extname(fileName).toLowerCase();
+  const contentType =
+    ext === ".jpg" || ext === ".jpeg"
+      ? "image/jpeg"
+      : ext === ".webp"
+        ? "image/webp"
+        : "image/png";
+  return { filePath: p, contentType };
 }
 
 export function stripEpisodeFromRootTsx(rootSource: string, epId: string): string {

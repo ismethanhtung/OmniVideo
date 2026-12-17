@@ -428,8 +428,8 @@ export const MidnightFourSidedCourtyardWellCraneDiveSet: React.FC<{ time: number
 };
 
 /** Shot 02 — Cozy 2nd-Floor Apartment Kitchen-Living Room: Kettle Steaming, Aligned Slippers & Single Glowing Pebble Flicked Out Sill */
-export const CozyKettleRoomWindowPebbleFlickSet: React.FC<{ time: number; u: number }> = ({ time, u }) => {
-  const pebbleU = Math.max(0, Math.min(1, (u - 0.38) / 0.54));
+export const CozyKettleRoomWindowPebbleFlickSet: React.FC<{ time: number; u: number; releaseAt: number }> = ({ time, u, releaseAt }) => {
+  const pebbleU = Math.max(0, Math.min(1, (u - releaseAt) / Math.max(0.01, 0.98 - releaseAt)));
   const pebX = 0.28 + pebbleU * 0.64;
   const pebY = 1.18 + Math.sin(pebbleU * Math.PI) * 0.24 - pebbleU * 0.78;
   const pebZ = -1.96 - pebbleU * 2.45;

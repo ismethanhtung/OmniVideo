@@ -9,6 +9,7 @@
 - (none)
 
 ## In Progress
+- `FAST-VIDEO-160` - Demo 2D Qua cửa quên mất.
 - `FAST-VIDEO-095` - Full 14-shot 3D Stickman Cinema episode `ep16` (“Tại Sao Ta Luôn Chuẩn Bị Cho Điều Tồi Tệ Nhất?”) with 10 brand-new mini-dioramas.
 - `FAST-VIDEO-094` - Full 14-shot 3D Stickman Cinema episode `ep15` (“Thời Gian Tiết Kiệm Được Đi Đâu?”) + new `MinuteRoomSet` jar vault.
 - `FAST-VIDEO-032` - Add subtitle display modes (Standard, Word Reveal, Karaoke) to Video Narrator and support alignment customization
@@ -26,6 +27,8 @@
 - (none)
 
 ## Review
+- `FAST-VIDEO-163` - Nghiên cứu video tham chiếu 6 và cập nhật skill 3D.
+- `FAST-VIDEO-162` - Chỗ trống bên cạnh, đoạn thử 3D.
 
 - `FAST-AUDIO-093` - Upgrade Music Studio to Meta MusicGen Stereo AI with 10 1.mp3-style C-pop ballad presets and EC2 Spot support.
 - `FAST-AUDIO-091` - Move ZeroTTS Voice Lab to dedicated page and navigation route.
@@ -181,6 +184,20 @@
 - `P2-VIDEO-002` - Partial Blur and Subtitle Overlay Pipeline.
 
 ## Done
+- `P1-AUDIO-207` - Turbo long passage.
+- `P1-AUDIO-206` - Turbo sweep.
+- `P1-AUDIO-205` - Direct Turbo experiment.
+- `P1-AUDIO-204` - Turbo voice fidelity.
+- `P1-AUDIO-203` - ZeroTTS M1.
+- `P1-AUDIO-202` - Tạo giọng VieNeu từ MP3.
+- `P1-AUDIO-201` - VieNeu Voice Lab.
+- `FAST-VIDEO-165` - Dựng lại Con cáo và chùm nho thành tập 4 hồi.
+- `FAST-VIDEO-164` - Hai phim thử May rủi đạo đức và Con cáo và chùm nho.
+- `FAST-VIDEO-161` - Đối chiếu phim mẫu và tinh chỉnh Animated Shorts.
+- `FAST-AUDIO-197` - Acoustic violin cover thử từ bản live.
+- `FAST-AUDIO-196` - Bản acoustic violin nguyên tác.
+- `FAST-AUDIO-195` - E Là Không Thể, bản đệm Anh Quân Idol.
+- `FAST-AUDIO-194` - Music Studio, five originals inspired by 1.mp3.
 
 - `FAST-UX-035` - Fix all 3 invalid Next.js App Router route exports (`render-video`, `color-grade`, `edit`) and exclude `*.test.ts(x)` in `tsconfig.json` so EC2 `next build` passes with 0 type errors.
 - `FAST-UX-034` - Bulletproof EC2 Spot build + always-available live AWS EC2 list & 1-click Destroy in Server Modal.

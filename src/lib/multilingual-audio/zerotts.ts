@@ -191,15 +191,17 @@ export async function ensureZeroTtsDaemon(port = DEFAULT_DAEMON_PORT): Promise<b
       detached: true,
       stdio: "ignore",
     });
+    let failed = false;
+    child.once("error", () => { failed = true; });
     child.unref();
 
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 250));
-      if (await checkDaemonHealthy(port)) {
-        isStartingDaemon = false;
-        return true;
-      }
+      if (await checkDaemonHealthy(port)) return true;
+      if (failed || child.exitCode !== null || child.signalCode !== null) return false;
     }
+    // Only stop our own unready worker before falling back to CLI.
+    child.kill("SIGTERM");
   } catch {
     // Ignore spawn error and fallback to CLI
   } finally {
@@ -228,7 +230,17 @@ export async function normalizeZeroTtsText(text: string): Promise<string> {
   }
 }
 
-export async function generateZeroTtsSpeech(
+// The daemon is single-threaded. While synthesizing it cannot answer health
+// probes, so a concurrent probe could start another copy of the entire model.
+let speechQueue: Promise<void> = Promise.resolve();
+
+export function generateZeroTtsSpeech(input: ZeroTtsGenerateInput): Promise<ZeroTtsGenerateResult> {
+  const result = speechQueue.then(() => runZeroTtsSpeech(input));
+  speechQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+
+async function runZeroTtsSpeech(
   input: ZeroTtsGenerateInput,
 ): Promise<ZeroTtsGenerateResult> {
   const trimmedText = (input.text || "").trim();
@@ -251,7 +263,7 @@ export async function generateZeroTtsSpeech(
 
   // If custom voice buffer (e.g. 10s audio or .zip/.npz) is provided, write to temp file
   if (input.customVoiceBuffer) {
-    const filename = input.customVoiceFilename || "custom_voice.wav";
+    const filename = path.basename(input.customVoiceFilename || "custom_voice.wav");
     const uploadedVoicePath = path.join(tempDir, filename);
     await writeFile(uploadedVoicePath, input.customVoiceBuffer);
     voiceTarget = uploadedVoicePath;
@@ -270,41 +282,28 @@ export async function generateZeroTtsSpeech(
   const sentenceSilence = typeof input.sentenceSilence === "number" ? input.sentenceSilence : 0.2;
   const timeoutMs = input.timeoutMs || 90000;
 
-  // Attempt warm resident daemon first for sub-second start time (no 4s disk loading)
-  let isDaemonReady = await checkDaemonHealthy(DEFAULT_DAEMON_PORT);
-  if (!isDaemonReady) {
-    isDaemonReady = await ensureZeroTtsDaemon(DEFAULT_DAEMON_PORT);
-  }
-
-  if (isDaemonReady) {
+  // A running daemon already accepted the work. Do not re-run a failed
+  // synthesis in a second process. Only use CLI if startup was unavailable.
+  if (modelId === "zeroweight-ai/ZeroTTS" && await ensureZeroTtsDaemon()) {
     try {
       const res = await fetch(`http://127.0.0.1:${DEFAULT_DAEMON_PORT}/synthesize`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: trimmedText,
-          voice: voiceTarget,
-          output: outputPath,
-          modelId,
-          speed,
-          normalizeVi,
-          temperature,
-          topP,
-          cfgScale,
-          audioRepetitionPenalty,
-          seed,
-          sentenceSilence,
+          text: trimmedText, voice: voiceTarget, output: outputPath, modelId, speed,
+          normalizeVi, temperature, topP, cfgScale, audioRepetitionPenalty, seed, sentenceSilence,
         }),
       });
-
-      if (res.ok) {
-        const parsed = (await res.json()) as { ok?: boolean; data?: ZeroTtsGenerateResult; error?: string };
-        if (parsed.ok && parsed.data) {
-          return parsed.data;
-        }
-      }
-    } catch {
-      // Seamlessly fall back to CLI execution if daemon fails
+      const parsed = await res.json();
+      if (res.ok && parsed.ok && parsed.data) return parsed.data;
+      throw new Error(parsed.error || "ZeroTTS synthesis failed.");
+    } catch (error) {
+      throw new ZeroTtsError({
+        errorCode: "ZERO_TTS_EXECUTION_FAILED",
+        message: error instanceof Error ? error.message : "ZeroTTS daemon failed.",
+      });
+    } finally {
+      await rm(tempDir, { recursive: true, force: true }).catch(() => {});
     }
   }
 

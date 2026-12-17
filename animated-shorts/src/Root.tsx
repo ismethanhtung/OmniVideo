@@ -1,19 +1,5 @@
 import React from "react";
 import { Composition } from "remotion";
-import { Episode20, StillsSequence20, totalFrames20 } from "./ep20/Episode";
-import { Episode21, StillsSequence21, totalFrames21 } from "./ep21/Episode";
-import { Episode22, StillsSequence22 } from "./ep22/Episode";
-import { totalFrames22 } from "./ep22/spans";
-import { Episode23, StillsSequence23 } from "./ep23/Episode";
-import { totalFrames23 } from "./ep23/spans";
-import { Episode24, StillsSequence24 } from "./ep24/Episode";
-import { totalFrames24 } from "./ep24/spans";
-import { Episode25, StillsSequence25 } from "./ep25/Episode";
-import { totalFrames25 } from "./ep25/spans";
-import { Episode26, StillsSequence26 } from "./ep26/Episode";
-import { totalFrames26 } from "./ep26/spans";
-import { Episode27, StillsSequence27 } from "./ep27/Episode";
-import { totalFrames27 } from "./ep27/spans";
 import { Episode28, StillsSequence28 } from "./ep28/Episode";
 import { totalFrames28 } from "./ep28/spans";
 import { Episode29, StillsSequence29 } from "./ep29/Episode";
@@ -64,32 +50,9 @@ import { Episode51, StillsSequence51 } from "./ep51/Episode";
 import { totalFrames51 } from "./ep51/spans";
 import { Episode52, StillsSequence52 } from "./ep52/Episode";
 import { totalFrames52 } from "./ep52/spans";
-import { Episode16, ShotStill16, StillsSequence16, stillsCount16, totalFrames16 } from "./ep16/Episode";
 
 export const Root: React.FC = () => (
   <>
-    <Composition id="Short20" component={Episode20} width={1280} height={720} fps={30} durationInFrames={totalFrames20(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills20" component={StillsSequence20} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short21" component={Episode21} width={1280} height={720} fps={30} durationInFrames={totalFrames21()} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills21" component={StillsSequence21} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short22" component={Episode22} width={1280} height={720} fps={30} durationInFrames={totalFrames22(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Short22Fast" component={Episode22} width={1280} height={720} fps={15} durationInFrames={totalFrames22(15)} defaultProps={{ captions: true, quality: "draft" }} />
-    <Composition id="Stills22" component={StillsSequence22} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short23" component={Episode23} width={1280} height={720} fps={30} durationInFrames={totalFrames23(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Short23Master15" component={Episode23} width={1280} height={720} fps={15} durationInFrames={totalFrames23(15)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills23" component={StillsSequence23} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short24" component={Episode24} width={1280} height={720} fps={30} durationInFrames={totalFrames24(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Short24Master15" component={Episode24} width={1280} height={720} fps={15} durationInFrames={totalFrames24(15)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills24" component={StillsSequence24} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short25" component={Episode25} width={1280} height={720} fps={30} durationInFrames={totalFrames25(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Short25Master15" component={Episode25} width={1280} height={720} fps={15} durationInFrames={totalFrames25(15)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills25" component={StillsSequence25} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short26" component={Episode26} width={1280} height={720} fps={30} durationInFrames={totalFrames26(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Short26Master15" component={Episode26} width={1280} height={720} fps={15} durationInFrames={totalFrames26(15)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills26" component={StillsSequence26} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short27" component={Episode27} width={1280} height={720} fps={30} durationInFrames={totalFrames27(30)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Short27Master15" component={Episode27} width={1280} height={720} fps={15} durationInFrames={totalFrames27(15)} defaultProps={{ captions: true, quality: "balanced" }} />
-    <Composition id="Stills27" component={StillsSequence27} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
     <Composition id="Short28" component={Episode28} width={1280} height={720} fps={30} durationInFrames={totalFrames28(30)} defaultProps={{ captions: true, quality: "balanced" }} />
     <Composition id="Short28Master15" component={Episode28} width={1280} height={720} fps={15} durationInFrames={totalFrames28(15)} defaultProps={{ captions: true, quality: "balanced" }} />
     <Composition id="Stills28" component={StillsSequence28} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
@@ -165,8 +128,5 @@ export const Root: React.FC = () => (
     <Composition id="Short52" component={Episode52} width={1280} height={720} fps={30} durationInFrames={totalFrames52(30)} defaultProps={{ captions: true, quality: "balanced" }} />
     <Composition id="Short52Master15" component={Episode52} width={1280} height={720} fps={15} durationInFrames={totalFrames52(15)} defaultProps={{ captions: true, quality: "balanced" }} />
     <Composition id="Stills52" component={StillsSequence52} width={1280} height={720} fps={30} durationInFrames={400} defaultProps={{ quality: "balanced" }} />
-    <Composition id="Short16" component={Episode16} width={1280} height={720} fps={30} durationInFrames={totalFrames16(30)} defaultProps={{ captions: true, music: true, quality: "balanced" }} />
-    <Composition id="Shot16" component={ShotStill16} width={1280} height={720} fps={30} durationInFrames={300} defaultProps={{ id: 1, quality: "balanced" }} />
-    <Composition id="Stills16" component={StillsSequence16} width={1280} height={720} fps={30} durationInFrames={stillsCount16} defaultProps={{ previewFrame: 50, quality: "draft" }} />
   </>
 );

@@ -90,6 +90,8 @@ import {
   WindyWorkshopTerraceStressTestSet,
 } from "./setsAct4";
 import { shotSpans52 } from "./spans";
+import timing from "../../episodes/ep52/timing.json";
+import { buildNarrationCues, narrationAt } from "../engine/ling/narrationCues";
 
 export interface Episode52Props {
   captions?: boolean;
@@ -132,113 +134,7 @@ const WovenScarfAccessory: React.FC<{
   </group>
 );
 
-const SHOT_SUBS: Array<Array<{ at: number; text: string }>> = [
-  [
-    { at: 0, text: "Trên cùng một con phố mưa chiều, tủ kính hiệu sách luôn rực sáng những cuốn hồi ký dạy làm giàu thần tốc," },
-    { at: 0.50, text: "còn ba mặt bằng quán nhỏ đối diện vừa âm thầm kéo cửa sắt dán giấy trả tiệm." },
-  ],
-  [
-    { at: 0, text: "Mùa thu năm một chín bốn ba, trong xưởng cơ khí nồng mùi dầu máy, các sĩ quan chỉ tay vào chi chít lỗ đạn đỏ" },
-    { at: 0.50, text: "trên cánh chiếc oanh tạc cơ vừa lết được về sân bay và đòi bọc thép đúng những chỗ ấy." },
-  ],
-  [
-    { at: 0, text: "Nhà toán học Abraham Wald khẽ lắc đầu gọi đó là thiên kiến chiếc máy bay trở về:" },
-    { at: 0.48, text: "ta chỉ đang đo đếm vết thương của kẻ sống sót, mà quên mất những chiếc đã rơi xuống biển sâu." },
-  ],
-  [
-    { at: 0, text: "Ông đặt mũi thước kẹp đồng lên vỏ động cơ và buồng lái trắng trơn không một vết xước:" },
-    { at: 0.48, text: "nơi cần bọc giáp nhất chính là vùng lành lặn này, vì bất kỳ chiếc nào trúng đạn ở đó đều đã không thể quay về." },
-  ],
-  [
-    { at: 0, text: "Giữa đầm lầy sương mù của những thống kê bị bỏ quên, hàng chục xác phi cơ gãy cánh nằm im dưới làn nước lạnh" },
-    { at: 0.52, text: "đều mang vết vỡ ngay tim động cơ — thứ sự thật câm lặng không bao giờ lên trang bìa." },
-  ],
-  [
-    { at: 0, text: "Hai giờ sáng trong căn phòng trọ chật hẹp, ta ngồi nhìn ánh sáng màn hình nghe một triệu phú khuyên hãy đốt sạch đường lui," },
-    { at: 0.52, text: "mà không thấy xấp hóa đơn quá hạn đang run nhẹ dưới gió quạt." },
-  ],
-  [
-    { at: 0, text: "Trên sân khấu hội thảo lót sàn kính khói mờ, người chiến thắng duy nhất đứng dưới luồng đèn vàng" },
-    { at: 0.50, text: "kể rằng bí quyết của họ là dám tất tay vào một canh bạc không cần phao cứu sinh." },
-  ],
-  [
-    { at: 0, text: "Nhưng nếu ống kính lặng lẽ chìm xuống dưới lớp sàn kính hào nhoáng kia, ngay dưới gót giày diễn giả" },
-    { at: 0.50, text: "là cả một hầm tối ngổn ngang chín mươi chín đôi cánh gãy đã đặt cược y hệt mà chẳng ai viết sách." },
-  ],
-  [
-    { at: 0, text: "Khoa học xác suất gọi đó là bằng chứng câm lặng dưới sàn kính:" },
-    { at: 0.46, text: "khi mẫu quan sát bị lọc sạch mọi thất bại, một tấm vé số trúng độc đắc cũng dễ dàng khoác áo một định luật tất yếu." },
-  ],
-  [
-    { at: 0, text: "Giữa sảnh bánh răng của biến số cuộc đời, những khối xúc xắc khổng lồ vẫn lăn lạnh lùng trên bốn nhịp cầu gãy;" },
-    { at: 0.52, text: "kẻ qua được bờ bên kia thường gọi may mắn của mình là bản lĩnh thiên tài." },
-  ],
-  [
-    { at: 0, text: "Buổi sáng sau cơn mưa, người chủ quán trẻ lặng lẽ bê thùng cốc sứ cuối cùng ra chiếc xe đẩy ven đường;" },
-    { at: 0.50, text: "anh cũng từng thức khuya dậy sớm và tin trọn từng dòng chữ trong cuốn sách thành công ấy." },
-  ],
-  [
-    { at: 0, text: "Trí tuệ hệ thống của Abraham Wald dạy ta vẽ lại tấm bản đồ từ những vết thương chí mạng:" },
-    { at: 0.48, text: "muốn đi đường dài, đừng bắt chước cú nhảy liều lĩnh, hãy tìm xem điều gì làm con tàu vỡ đáy." },
-  ],
-  [
-    { at: 0, text: "Nhìn mặt biển chiều hôm, mắt người chỉ say mê một cánh buồm trắng thắp đèn lướt gió bên trên," },
-    { at: 0.50, text: "mấy ai cúi xuống làn nước trong sẫm để thấy những thân tàu gỗ đã mục nát vì thiếu dầm chịu lực." },
-  ],
-  [
-    { at: 0, text: "Đi dọc hành lang của những khung hình không tên chưa kịp về đích, ta mới học được sự khiêm nhường trước giông bão:" },
-    { at: 0.52, text: "thất bại hiếm khi vì thiếu khát vọng, mà vì đứt gãy ngay chỗ không ai khoe ra." },
-  ],
-  [
-    { at: 0, text: "Trên chuyến tàu điện cuối ngày lắc lư ánh đèn vàng, Minh khẽ gấp cuốn cẩm nang mạ nhũ hào nhoáng cất vào đáy cặp," },
-    { at: 0.52, text: "rồi mở trang sổ kẻ ô tính lại từng đồng vốn dự phòng cho mùa đông." },
-  ],
-  [
-    { at: 0, text: "Trở về xưởng nhỏ lúc chạng vạng, anh gom hết những chiếc cúp nhựa và khẩu hiệu sáo rỗng vào thùng giấy," },
-    { at: 0.50, text: "trả lại cho mặt bàn gỗ khoảng trống chân thật của thước đo và mồ hôi nghề." },
-  ],
-  [
-    { at: 0, text: "Dưới ngọn đèn bàn hổ phách lúc nửa đêm, từng lá đồng dày được ốp chặt quanh lõi động cơ và khớp nối chịu tải" },
-    { at: 0.52, text: "— những phần chìm khuất chẳng ai vỗ tay nhưng giữ cho đôi cánh không gãy giữa trời." },
-  ],
-  [
-    { at: 0, text: "Bên xe mì khuya bốc khói dưới hiên mưa, người thợ mộc già mỉm cười chỉ vào vết sẹo trên tay:" },
-    { at: 0.50, text: "người sống lâu với nghề không phải người bay cao nhất, mà là người chừa sẵn lối về khi gió đổi chiều." },
-  ],
-  [
-    { at: 0, text: "Trong xưởng hangar của tâm tưởng, những chấm đỏ ồn ào trên sải cánh dần tắt lặng," },
-    { at: 0.48, text: "nhường chỗ cho vòng giáp vàng ấm áp ôm lấy trái tim động cơ dưới ánh nhìn điềm tĩnh của nhà toán học năm xưa." },
-  ],
-  [
-    { at: 0, text: "Bước ra khoảng sân thượng lộng gió thu với chiếc cốc men nóng trong tay," },
-    { at: 0.48, text: "anh nhìn khung cánh đã gia cố đứng vững vàng trước từng đợt gió giật thật sự chứ không phải cơn gió vẽ trên giấy." },
-  ],
-  [
-    { at: 0, text: "Như đoàn thuyền gỗ nhỏ thắp đèn vàng rẽ sóng lúc tinh mơ, vẻ đẹp bền bỉ nhất không thuộc về kẻ liều mình lao qua thác dữ," },
-    { at: 0.52, text: "mà thuộc về con tàu đóng kỹ từng đường đinh dưới đáy nước." },
-  ],
-  [
-    { at: 0, text: "Sáng hôm sau, cánh cửa chớp gỗ của xưởng nhỏ mở tung đón nắng sớm và tiếng chào bình dị ngoài hiên phố" },
-    { at: 0.50, text: "— một cơ ngơi vừa vặn, không hào quang vay mượn nhưng đứng vững bằng đôi chân thật." },
-  ],
-  [
-    { at: 0, text: "Ánh bình minh ven biển chạm lên gọng kính trong veo nhắc ta một sự tỉnh táo dịu dàng:" },
-    { at: 0.48, text: "hãy lắng nghe kẻ chiến thắng bằng một nửa đôi tai, và dành nửa kia cho những khoảng lặng chưa kịp lên tiếng." },
-  ],
-  [
-    { at: 0, text: "Trên mỏm đá rạng đông lộng gió biển, chiếc tàu lượn mang lõi động cơ bọc giáp vững chãi rời tay bay lên bầu trời rộng" },
-    { at: 0.52, text: "— không cần phép màu ăn may, chỉ cần đủ sức bền để đi trọn hành trình." },
-  ],
-];
-
-const getShotSub = (idx: number, u: number) => {
-  const list = SHOT_SUBS[idx] ?? [];
-  let cur = "";
-  for (const item of list) {
-    if (u >= item.at) cur = item.text;
-  }
-  return cur;
-};
+const narrationCues = timing.shots.map(({ words }) => buildNarrationCues(words));
 
 type ShotFC = React.FC<{ q: RenderQuality; dur: number }>;
 
@@ -1589,14 +1485,14 @@ const ShotWithSub: React.FC<{ idx: number; q: RenderQuality; dur: number; captio
 }) => {
   const Comp = SHOTS[idx];
   const { fps } = useVideoConfig();
-  const { u } = useShot(dur);
-  const sub = getShotSub(idx, u);
+  const frame = useCurrentFrame();
+  const sub = narrationAt(narrationCues[idx] ?? [], frame, fps, timing.shots[idx]?.start ?? 0);
   return (
     <AbsoluteFill>
       <OnTwos step={fps > 15 ? 2 : 1}>
         <Comp q={q} dur={dur} />
       </OnTwos>
-      {captions && sub ? <LingSubtitle text={sub} bottom={28} /> : null}
+      {captions && sub ? <LingSubtitle text={sub} bottom={28} size={31} /> : null}
     </AbsoluteFill>
   );
 };

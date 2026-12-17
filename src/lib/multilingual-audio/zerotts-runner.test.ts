@@ -276,3 +276,26 @@ print(json.dumps({"ffmpeg": ffmpeg_bin, "outDur": round(out_dur, 3), "outSr": ou
     expect(failed).toBe(true);
   });
 });
+
+it.skipIf(!pythonAvailable)("limits graph threads, disables spinning during load and restores ORT", () => {
+  const script = String.raw`
+import runpy,sys,types
+from unittest.mock import MagicMock
+runner=runpy.run_path(sys.argv[1])
+options=MagicMock()
+factory=MagicMock(return_value=options)
+ort=types.SimpleNamespace(SessionOptions=factory)
+def load(path, **kwargs):
+    assert 1 <= kwargs["intra_op_num_threads"] <= 2
+    ort.SessionOptions().add_session_config_entry.assert_called_once_with("session.intra_op.allow_spinning","0")
+    return object()
+sys.modules["onnxruntime"]=ort
+sys.modules["zerotts"]=types.SimpleNamespace(voices=MagicMock(), ZeroTTS=types.SimpleNamespace(from_pretrained=load))
+sys.modules["zerotts.voices"]=sys.modules["zerotts"].voices
+get=runner["get_or_create_tts"]
+get.__globals__["resolve_local_model_dir"]=lambda name: "local"
+assert get() is get()
+assert ort.SessionOptions is factory
+`;
+  execFileSync(pythonBin, ["-c", script, runnerPath]);
+});

@@ -1,0 +1,221 @@
+{
+  "episodeId": "ep49",
+  "generatedAt": "2026-12-11T11:10:16.334Z",
+  "items": [
+    {
+      "fileName": "S01_bilibili_noir.png",
+      "styleId": "S01",
+      "styleName": "S01 · Bilibili Noir Cinema",
+      "vibe": "Tối điện ảnh · Điểm nhấn hổ phách (Chuẩn Ling)",
+      "styleSpec": "Nền cảnh 3D tối lạnh phủ vignette sâu bên trái, tiêu đề tiếng Việt đậm trắng + hổ phách bên trái, nhãn EP nhỏ góc trên, cắt sạch phụ đề đáy.",
+      "headline": "BẬN RỘN GIẢ TẠO",
+      "sourceShots": [
+        4
+      ]
+    },
+    {
+      "fileName": "S02_viral_yellow_ctr.png",
+      "styleId": "S02",
+      "styleName": "S02 · Viral Yellow-Black CTR",
+      "vibe": "Tương phản cực mạnh · Chữ vàng viền đen bắt mắt YouTube",
+      "styleSpec": "Chữ khổng lồ vàng rực + trắng có viền đen dày dễ đọc trên màn hình điện thoại, nền cảnh đêm ánh xanh nổi bật bên phải, tem đỏ gây tò mò.",
+      "headline": "00:45 VẪN GỬI MAIL?",
+      "sourceShots": [
+        14
+      ]
+    },
+    {
+      "fileName": "S03_split_contrast.png",
+      "styleId": "S03",
+      "styleName": "S03 · Split Contrast (Đối Lập 2 Thế Giới)",
+      "vibe": "Chia đôi 50/50 · Xanh lạnh vs Vàng nắng cực hút click",
+      "styleSpec": "Bố cục chia đôi 2 cảnh đối lập (trái: xanh lạnh áp lực 21:15 · phải: vàng ấm tự do 18:00), đường cắt sắc nét ở giữa, thanh tiêu đề nổi bật ở đáy.",
+      "headline": "AI DÁM VỀ TRƯỚC?",
+      "sourceShots": [
+        2,
+        19
+      ]
+    },
+    {
+      "fileName": "S04_editorial_magazine.png",
+      "styleId": "S04",
+      "styleName": "S04 · Editorial Magazine (Tạp Chí Tâm Lý)",
+      "vibe": "Tri thức · Sang trọng kiểu The New Yorker / The Atlantic",
+      "styleSpec": "Khung giấy kem ấm sang trọng, tiêu đề báo chí đen + đỏ gạch, khung ảnh bảo tàng 3D nằm gọn bên phải tạo cảm giác học thuật & tinh tế.",
+      "headline": "KIỆT SỨC = ĐỊA VỊ?",
+      "sourceShots": [
+        8
+      ]
+    },
+    {
+      "fileName": "S05_netflix_doc.png",
+      "styleId": "S05",
+      "styleName": "S05 · Netflix Documentary Noir",
+      "vibe": "Phim tài liệu cao cấp · Thanh đỏ dọc + chữ trắng tinh gọn",
+      "styleSpec": "Khung điện ảnh widescreen tối trầm, thanh đỏ crimson dọc bên trái tiêu đề trắng in hoa sắc lẹm, mang cảm giác phim tài liệu xã hội học chuyên sâu.",
+      "headline": "BẪY BẬN RỘN",
+      "sourceShots": [
+        13
+      ]
+    },
+    {
+      "fileName": "S06_closeup_emotion.png",
+      "styleId": "S06",
+      "styleName": "S06 · Emotional Close-Up (Cận Cảnh Cảm Xúc)",
+      "vibe": "Cận mặt nhân vật + biểu tượng pin 1% đỏ gây đồng cảm tức thì",
+      "styleSpec": "Crop cận gương mặt mệt mỏi bên phải, phủ tối mịn bên trái cho 2 từ khóa cực lớn + huy hiệu pin 1% phát sáng đỏ — tỷ lệ click cao trên mobile.",
+      "headline": "CÀNG BẬN CÀNG RỖNG",
+      "sourceShots": [
+        23
+      ]
+    },
+    {
+      "fileName": "S07_surreal_gold.png",
+      "styleId": "S07",
+      "styleName": "S07 · Poetic Surreal Gold (Siêu Thực Chữa Lành)",
+      "vibe": "Thơ mộng · Tối giản vàng kim trên nền tối tĩnh lặng",
+      "styleSpec": "Cảnh siêu thực đom đóm/tàn lửa toàn màn hình, chữ Serif thanh lịch màu trắng + vàng nhạt kèm đường kẻ mảnh tinh tế, hợp kênh triết lý sâu lắng.",
+      "headline": "CẮT DÂY RỐI",
+      "sourceShots": [
+        18
+      ]
+    },
+    {
+      "fileName": "S08_sketchbook_highlight.png",
+      "styleId": "S08",
+      "styleName": "S08 · Warm Sketchbook & Highlighter (Nhật Ký)",
+      "vibe": "Sáng ấm · Khung phác thảo mực đen + nét bút dạ quang vàng",
+      "styleSpec": "Nền giấy sáng ấm thân thiện, nét bút highlight vàng nổi bật dưới từ khóa chính, con dấu đỏ EP49, cực nổi bật giữa rừng thumbnail tối trên YouTube.",
+      "headline": "BẬN THẬT HAY CHỈ DIỄN?",
+      "sourceShots": [
+        7
+      ]
+    },
+    {
+      "fileName": "S09_crimson_alert.png",
+      "styleId": "S09",
+      "styleName": "S09 · Crimson Alert Banner (Đỏ Đen Gây Sốc)",
+      "vibe": "Mảng chéo đỏ thẫm cực gắt · Dừng ngón tay lướt feed",
+      "styleSpec": "Mảng khối đỏ crimson cắt chéo bên trái kết hợp ảnh văn phòng đêm khử bão hòa bên phải, chữ trắng cực đậm tạo lực hút thị giác tối đa.",
+      "headline": "HUY CHƯƠNG KIỆT SỨC",
+      "sourceShots": [
+        1
+      ]
+    },
+    {
+      "fileName": "S10_warm_healing_poster.png",
+      "styleId": "S10",
+      "styleName": "S10 · Warm Healing Poster (Chữa Lành Điện Ảnh)",
+      "vibe": "Ấm áp, gần gũi · Tiêu đề đặt dưới đáy như poster phim ngắn",
+      "styleSpec": "Cảnh đời thường ấm áp phủ màu hổ phách dịu, chuyển tối mượt ở 1/3 đáy làm nổi bật tiêu đề trắng + vàng ấm ở giữa đáy, cực hợp tập phim chữa lành.",
+      "headline": "BIẾT DỪNG ĐÚNG LÚC",
+      "sourceShots": [
+        21
+      ]
+    }
+  ],
+  "youtubeTitles": [
+    {
+      "id": "T01",
+      "angle": "Chuẩn tâm lý · Tò mò sâu",
+      "title": "Kịch Bản “Bận Rộn Giả Tạo”: Từ Bao Giờ Sự Kiệt Sức Lại Thành Trang Sức Khoe Địa Vị?"
+    },
+    {
+      "id": "T02",
+      "angle": "Chạm nỗi đau công sở · Giờ cụ thể",
+      "title": "21:15 Vẫn Gõ Phím Trước Màn Hình Trống Vì Không Ai Dám Đứng Dậy Về Trước | Tâm Lý Học"
+    },
+    {
+      "id": "T03",
+      "angle": "Ngắn gọn · High-CTR",
+      "title": "Bạn Đang Thật Sự Bận, Hay Chỉ Đang Diễn Cho Người Khác Xem? | Phim Hoạt Hình Tâm Lý"
+    },
+    {
+      "id": "T04",
+      "angle": "Cú đấm cảm xúc · 00:45",
+      "title": "00:45 Hẹn Giờ Gửi Email Để Chứng Minh Tận Tụy: Bi Kịch Của “Bận Rộn Trình Diễn”"
+    },
+    {
+      "id": "T05",
+      "angle": "Học thuật đại chúng · Viral",
+      "title": "Nghịch Lý Kiệt Sức: Tại Sao Người Hiện Đại Lại Khoe Quầng Thâm Mắt Như Huy Chương?"
+    },
+    {
+      "id": "T06",
+      "angle": "Phản tỉnh · Chữa lành",
+      "title": "Tại Sao Tắt Hết Thông Báo Lúc Cuối Tuần Lại Khiến Bạn Hoảng Loạn Và Thấy Tội Lỗi?"
+    },
+    {
+      "id": "T07",
+      "angle": "Đối lập 21:15 vs 18:00",
+      "title": "Bẫy Bận Rộn Văn Phòng: Lòng Can Đảm Của Người Dám Khép Máy Tính Đúng 18:00"
+    },
+    {
+      "id": "T08",
+      "angle": "David Graeber · Bullshit Jobs",
+      "title": "Những Công Việc Vô Nghĩa Đang Âm Thầm Bào Mòn Linh Hồn Người Trẻ Như Thế Nào?"
+    },
+    {
+      "id": "T09",
+      "angle": "Tối giản · Đậm chất Bilibili",
+      "title": "Càng Tỏ Ra Bận Rộn, Trong Lòng Càng Trống Rỗng | Giải Mã Tâm Lý Người Trưởng Thành"
+    },
+    {
+      "id": "T10",
+      "angle": "Kể chuyện · Dễ share",
+      "title": "Bỏ Tấm Thẻ Nhân Viên Và Vẻ Mặt Tất Bật Ra, Bạn Còn Lại Là Ai? | Hoạt Hình 3D Triết Lý"
+    }
+  ],
+  "youtubeDescriptions": [
+    {
+      "id": "D01",
+      "angle": "Chuẩn SEO + Storytelling + Chapters (Khuyên dùng)",
+      "description": "21:15 tối, 16 ô cửa kính cao ốc vẫn sáng rực nhưng không phải ai cũng đang làm việc gấp — có những người chỉ đang gõ phím thật vang trước màn hình trống, mắt lén liếc về giá treo áo khoác xem ai dám đứng dậy về trước.\n\nTập phim hoạt hình 3D tâm lý học này bóc tách căn bệnh thầm lặng của thế hệ hiện đại: Sự bận rộn trình diễn (Performative Busyness) và nghịch lý biến quầng thâm mắt, ly cà phê ba cữ thành món trang sức khoe địa vị.\n\n⏱️ Mục lục tập phim:\n00:00 — 21:15: Sân khấu ngầm của sự bận rộn trình diễn\n00:47 — Khi kiệt sức trở thành món trang sức khoe địa vị\n01:34 — 00:45 hẹn giờ gửi mail & nỗi sợ sự yên tĩnh ngày Chủ nhật\n02:24 — Lòng can đảm khép nắp máy tính đúng 18:00\n\n📚 Cơ sở tâm lý học & xã hội học:\n• Impression Management — Erving Goffman\n• Conspicuous Consumption of Busyness — Silvia Bellezza (Columbia Business School)\n• Bullshit Jobs — David Graeber\n\n💬 Bạn đã bao giờ ngồi nán lại văn phòng chỉ vì thấy xung quanh chưa ai đứng dậy chưa? Chia sẻ câu chuyện của bạn dưới phần bình luận nhé.\n\n#tamlyhoc #banrongiatao #performativebusyness #bullshitjobs #kietsuc #phimhoathinh3d #trietlycuocsong"
+    },
+    {
+      "id": "D02",
+      "angle": "Tối giản điện ảnh · Chuẩn Bilibili / Cinema",
+      "description": "Nếu bỏ tấm thẻ nhân viên, lịch họp kín đặc và vẻ mặt tất bật ấy ra — trong căn phòng yên tĩnh ngày Chủ nhật, ta còn lại là ai?\n\nMột bộ phim ngắn 3D về nghệ thuật dám bước ra khỏi sân khấu “bận rộn giả tạo” để sống lại một cuộc đời có thật.\n\n00:00 Hồi 1 · Ngôi nhà búp bê lúc 21:15\n00:47 Hồi 2 · Bảo tàng của sự kiệt sức\n01:34 Hồi 3 · Những sợi dây rối vô hình\n02:24 Hồi 4 · 18:00 và bát mì nóng bên vỉa hè\n\n#phimngan3d #tamlyhocdoisong #banrongiatao #songthuc #chualanh"
+    },
+    {
+      "id": "D03",
+      "angle": "Hook công sở mạnh · Kéo tương tác bình luận",
+      "description": "Bạn đã bao giờ phải canh giờ gửi email lúc nửa đêm chỉ để dấu thời gian chứng minh mình chăm chỉ? Hay cố gõ bàn phím thật to khi đồng nghiệp đi ngang qua?\n\nKhi giá trị của một người bị đo bằng số giờ ngồi dính ghế thay vì kết quả thật, cả tầng văn phòng biến thành một nhà hát rối dây. Video này sẽ giúp bạn nhìn rõ chiếc bẫy tâm lý đó và tìm lại sự bình yên khi dám khép máy tính đúng giờ.\n\n📌 Nội dung chính:\n00:00 Văn hóa “không ai dám về trước”\n00:47 Vì sao người giàu ngày nay lại khoe sự thiếu ngủ?\n01:34 Nỗi tội lỗi kỳ lạ khi được nghỉ ngơi\n02:24 Cách bước ra khỏi guồng quay vô nghĩa\n\n👉 Đừng quên bấm Đăng ký kênh để đón xem tập phim tâm lý học mới mỗi tuần!\n\n#congso #vanphong #tamlyhoc #banron #kietsuc #phattrienbanthan"
+    },
+    {
+      "id": "D04",
+      "angle": "Chuyên sâu học thuật · Tăng uy tín kênh",
+      "description": "Nghiên cứu của GS. Silvia Bellezza (Columbia Business School) chỉ ra một sự đảo ngược lịch sử: nếu giới quý tộc xưa khoe sự nhàn tản để khẳng định đẳng cấp, thì người hiện đại lại trưng bày sự kiệt sức như bằng chứng rằng mình “khan hiếm và không thể thay thế”.\n\nKết hợp lý thuyết Quản lý Ấn tượng (Erving Goffman) và khái niệm Bullshit Jobs (David Graeber), tập phim phân tích sâu cơ chế tâm lý khiến chúng ta tự nguyện đeo chiếc mặt nạ bận rộn để che giấu nỗi trống rỗng bên trong.\n\n⏱️ Dấu thời gian:\n00:00 Performative Busyness (Erving Goffman)\n00:47 Conspicuous Consumption of Busyness (Silvia Bellezza)\n01:34 Bullshit Jobs & Spiritual Violence (David Graeber)\n02:24 Tái định nghĩa giá trị bản thân ngoài giờ hành chính\n\n#xahoihoc #tamlyhoc #silviabellezza #ervinggoffman #davidgraeber #kienthuctamly"
+    },
+    {
+      "id": "D05",
+      "angle": "Chữa lành · Đồng cảm người trưởng thành",
+      "description": "Có những buổi chiều Chủ nhật hiếm hoi không có thông báo nào kêu lên, nhưng tay chân ta lại bồn chồn tội lỗi như vừa đánh mất lý do để tồn tại...\n\nTập phim này dành cho những ai đang mệt nhoài vì phải luôn tỏ ra mình rất ổn, rất bận, rất quan trọng. Mong rằng sau hơn 3 phút này, bạn sẽ cho phép mình úp chiếc điện thoại xuống mặt bàn gỗ và tận hưởng trọn vẹn một bữa tối thật ấm áp.\n\n00:00 Đêm văn phòng 21:15\n00:47 Chiếc huy chương mang tên thiếu ngủ\n01:34 Căn phòng 00:45 sáng\n02:24 Hoàng hôn 18:00 và sự tự do thật sự\n\n#chualanh #nguoisongcham #tamlyhoc #truongthanh #binhyen #hoathinh3d"
+    },
+    {
+      "id": "D06",
+      "angle": "Tối ưu từ khóa tìm kiếm YouTube SEO",
+      "description": "Bận rộn giả tạo là gì? Tại sao càng tỏ ra bận rộn, chúng ta lại càng cảm thấy kiệt sức (burnout) và trống rỗng?\n\nTrong video phân tích tâm lý học này, chúng ta cùng giải mã hiện tượng Performative Busyness (bận rộn trình diễn) tại môi trường công sở hiện đại: từ thói quen gõ phím trước màn hình trống, hẹn giờ gửi email lúc rạng sáng, cho đến áp lực ngầm không dám tan làm đúng giờ.\n\n🔍 Từ khóa & Chủ đề trong video:\n- 00:00 Bận rộn trình diễn nơi công sở\n- 00:47 Kiệt sức trở thành biểu tượng địa vị\n- 01:34 Công việc vô nghĩa (Bullshit Jobs) & Burnout\n- 02:24 Cách thoát khỏi bẫy bận rộn và lấy lại cân bằng cuộc sống\n\n#burnout #kietsuc #banrongiatao #tamlyhoccongso #canbangcuocsong #tamlyhoc"
+    },
+    {
+      "id": "D07",
+      "angle": "Đặt câu hỏi phản biện sắc sảo",
+      "description": "Một câu hỏi nhỏ trước khi bạn bấm xem: Tuần vừa rồi, bao nhiêu phần trăm thời gian “bận tối mắt tối mũi” của bạn thực sự tạo ra giá trị — và bao nhiêu phần trăm chỉ để làm yên lòng ánh nhìn của người khác?\n\nKhi năng suất vô hình bị đánh đồng với số giờ ngồi lại ghế, sự bận rộn không còn là dấu hiệu của thành công, mà là tấm áo giáp che đậy nỗi sợ bị nhìn thấu.\n\n00:00 Sân khấu 16 ô cửa kính\n00:47 Món trang sức mang tên quầng thâm\n01:34 Nỗi hoảng loạn trước sự yên tĩnh\n02:24 Khi dây rối đứt tung\n\n💬 Bạn chọn 21:15 hay 18:00? Để lại bình luận bên dưới nhé.\n\n#tuduypanbien #tamlyhoc #hieusuat #banron #trietly"
+    },
+    {
+      "id": "D08",
+      "angle": "Phong cách trích dẫn đắt giá (Quote Hook)",
+      "description": "“Ta mượn tiếng ồn của guồng quay để khỏi phải đối diện với câu hỏi đáng sợ nhất: nếu bỏ vẻ mặt tất bật ấy ra, mình còn lại là ai?”\n\nEP49 mang đến câu chuyện về Minh — người từng hẹn giờ gửi mail lúc 00:45 sáng, từng tự hào khoe cốc cà phê thứ ba trong ngày, cho đến buổi chiều 18:00 anh dám khép nắp máy tính bước ra nắng thu.\n\n⏱️ Các chương trong phim:\n00:00 Ánh đèn văn phòng 21:15\n00:47 Lồng kính trưng bày sự kiệt sức\n01:34 Tiếng bánh răng thời gian\n02:24 Bước ra khỏi tòa tháp kính\n\n#trichdanhay #tamlyhoc #phimhoathinh3d #songcham #banrongiatao"
+    },
+    {
+      "id": "D09",
+      "angle": "Ngắn gọn · Súc tích (Phù hợp người xem mobile)",
+      "description": "Tại sao người hiện đại lại sợ hai chữ “rảnh rỗi” đến vậy?\n\nTừ văn phòng sáng đèn lúc 21:15 đến những email hẹn giờ gửi lúc 00:45 sáng — đây là lời giải mã tâm lý học về “Bận rộn giả tạo” (Performative Busyness) và cách bước ra khỏi guồng quay bào mòn linh hồn.\n\n00:00 Bận rộn trình diễn\n00:47 Kiệt sức = Địa vị?\n01:34 Nỗi sợ sự yên tĩnh\n02:24 Dám dừng đúng lúc\n\n🔔 Đăng ký kênh để xem thêm các tập Phim Hoạt Hình Tâm Lý 3D mỗi tuần.\n\n#tamlyhoc #banrongiatao #hoathinh3d #kietsuc"
+    },
+    {
+      "id": "D10",
+      "angle": "Series Branding · Gắn kết tập trước/sau",
+      "description": "Chào mừng bạn đến với Tập 49 trong series Phim Hoạt Hình 3D Tâm Lý Học Đời Sống.\n\nTrong tập hôm nay, chúng ta cùng soi chiếu một kịch bản quen thuộc đến nhói lòng nơi công sở: khi sự bận rộn bị biến thành màn trình diễn, quầng thâm mắt trở thành tấm huy chương, và ta quên mất cảm giác được sống trọn vẹn mà không cần chứng minh với ai.\n\n⏱️ Nội dung tập 49:\n00:00 Hồi 1 — 21:15 và ánh mắt liếc về giá treo áo khoác\n00:47 Hồi 2 — Kiệt sức như món trang sức địa vị\n01:34 Hồi 3 — 00:45 sáng & những công việc bào mòn linh hồn\n02:24 Hồi 4 — 18:00 chiều nắng hổ phách\n\n❤️ Nếu tập phim này chạm đúng điều bạn đang trải qua, hãy tặng 1 Like và gửi cho một người bạn đang cần được nghỉ ngơi tối nay.\n\n#tamlyhocdoisong #serieshoathinh3d #banrongiatao #performativebusyness #songthuc"
+    }
+  ]
+}
