@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 const execFileAsync = promisify(execFile);
 
 function resolvePythonBinary(): string {
-  const venvPy = path.join(process.cwd(), ".venv", "bin", "python3");
+  const dir = process.env.OMNIVIDEO_VENV_DIR || [".", "venv"].join("");
+  const venvPy = [process.cwd(), dir, "bin", "python3"].join(path.sep);
   if (fs.existsSync(venvPy)) return venvPy;
   return "python3";
 }

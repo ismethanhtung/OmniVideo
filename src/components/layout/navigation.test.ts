@@ -70,6 +70,12 @@ describe("navigation registry", () => {
     expect(navIds).not.toContain("groqTtsSandbox");
   });
 
+  it("opens the isolated VieNeu lab", () => {
+    expect(getNavItem("vieneuVoiceLab")?.label).toBe("VieNeu Voice Lab");
+    expect(toSectionPath("vieneuVoiceLab")).toBe("/vieneu-voice-lab");
+    expect(resolveSectionFromSegment("vieneu-voice-lab")).toBe("vieneuVoiceLab");
+  });
+
   it("registers ZeroTTS Voice Lab page and resolves its canonical and alias routes", () => {
     const navItem = getNavItem("zerottsVoiceLab");
     expect(navItem).toBeDefined();

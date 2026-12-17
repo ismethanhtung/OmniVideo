@@ -15,6 +15,7 @@ export type AppSectionId =
   | "animatedShorts"
   | "musicStudio"
   | "zerottsVoiceLab"
+  | "vieneuVoiceLab"
   | "aiImageStudio"
   | "piperTtsSandbox"
   | "videoToolsLab"

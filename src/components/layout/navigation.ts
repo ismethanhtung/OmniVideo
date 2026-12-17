@@ -138,6 +138,12 @@ export const LEFTBAR_NAV: LeftbarNavGroup[] = [
                 badge: "New",
             },
             {
+                id: "vieneuVoiceLab",
+                icon: AudioWaveform,
+                label: "VieNeu Voice Lab",
+                description: "Nhân bản giọng cục bộ với VieNeu Turbo, so sánh cùng ZeroTTS.",
+            },
+            {
                 id: "zerottsVoiceLab",
                 icon: AudioWaveform,
                 label: "ZeroTTS Voice Lab",
@@ -315,6 +321,7 @@ const SECTION_SLUG_BY_ID: Record<AppSectionId, string> = {
     animatedShorts: "animated-shorts",
     musicStudio: "music-studio",
     zerottsVoiceLab: "zerotts-voice-lab",
+    vieneuVoiceLab: "vieneu-voice-lab",
     aiImageStudio: "ai-image-studio",
     piperTtsSandbox: "piper-tts-sandbox",
     videoToolsLab: "video-tools-lab",
@@ -349,6 +356,7 @@ const LEGACY_SECTION_BY_CAMEL: Record<string, AppSectionId> = {
     animatedShorts: "animatedShorts",
     musicStudio: "musicStudio",
     zerottsVoiceLab: "zerottsVoiceLab",
+    vieneuVoiceLab: "vieneuVoiceLab",
     aiImageStudio: "aiImageStudio",
     piperTtsSandbox: "piperTtsSandbox",
     videoToolsLab: "videoToolsLab",

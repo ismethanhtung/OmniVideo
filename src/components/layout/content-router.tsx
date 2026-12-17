@@ -56,6 +56,9 @@ const MusicStudioPanel = lazyPanel(() =>
 const PiperTtsSandboxPanel = lazyPanel(() =>
     import("@/features/audio/piper-tts-sandbox-panel").then((m) => m.PiperTtsSandboxPanel),
 );
+const VieNeuVoiceLabPanel = lazyPanel(() =>
+    import("@/features/audio/vieneu-voice-lab-panel").then((m) => m.VieNeuVoiceLabPanel),
+);
 const ZeroTtsVoiceLabPanel = lazyPanel(() =>
     import("@/features/audio/zerotts-voice-lab-panel").then((m) => m.ZeroTtsVoiceLabPanel),
 );
@@ -115,6 +118,7 @@ const SECTION_COMPONENTS: Partial<
     animatedShorts: AnimatedShortsPanel,
     musicStudio: MusicStudioPanel,
     zerottsVoiceLab: ZeroTtsVoiceLabPanel,
+    vieneuVoiceLab: VieNeuVoiceLabPanel,
     piperTtsSandbox: PiperTtsSandboxPanel,
     localUploadIntake: LocalUploadIntakePanel,
     storageProviders: StorageProvidersPanel,

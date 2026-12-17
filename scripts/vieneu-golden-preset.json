@@ -1,0 +1,55 @@
+{
+  "name": "VieNeu v3 Turbo · 4-Pillar Uniformity Storytelling Preset (Production)",
+  "updatedAt": "2026-12-17",
+  "default_voice": {
+    "id": "20da802f-9fbd-47aa-b2b3-cf8a87c911c2",
+    "name": "tốt",
+    "path": ".vendor/vieneu/voices/20da802f-9fbd-47aa-b2b3-cf8a87c911c2/reference.npz",
+    "offset": 13.8,
+    "length": 7,
+    "refDuration": 6.72,
+    "clean": true,
+    "hybridFullEmb": true,
+    "lufs20": true
+  },
+  "engine": {
+    "mode": "v3turbo",
+    "backend": "onnx",
+    "precision": "fp32",
+    "sample_rate": 48000,
+    "threads": 3,
+    "streaming_codec_step": true,
+    "strict_one_pass": true,
+    "split_rvq_timbre_lock": true,
+    "hybrid_chunk1_anchor_ratio": 0.70,
+    "spectral_tilt_lock_max_db": 1.6
+  },
+  "enrollment": {
+    "ref_length_seconds": "6.0 - 8.0 (sentence-aligned)",
+    "hybrid_vad_xvector_max_seconds": 30,
+    "lufs20_target_rms": 0.10,
+    "lufs20_max_peak": 0.88,
+    "denoise_default": false,
+    "denoise_when_noisy": true
+  },
+  "synthesis": {
+    "preset": "story",
+    "speed": 1.0,
+    "temperature_prosody_ch0": 0.55,
+    "top_k_ch0": 18,
+    "top_p_ch0": 0.88,
+    "repetition_penalty_ch0": 1.08,
+    "temperature_timbre_ch1_15": 0.24,
+    "top_k_ch1_15": 8,
+    "top_p_ch1_15": 0.75,
+    "repetition_penalty_ch1_15": 1.00,
+    "gap_s": 0.48,
+    "seed": 42,
+    "calm_punct": true,
+    "merge_lines": true,
+    "dialogue_aware_merge": true,
+    "match_rms": true,
+    "master": true,
+    "master_filter": "highpass=f=75,equalizer=f=210:t=q:w=1.0:g=1.1,equalizer=f=5600:t=q:w=1.4:g=-1.8,alimiter=limit=0.89:attack=5:release=50"
+  }
+}
